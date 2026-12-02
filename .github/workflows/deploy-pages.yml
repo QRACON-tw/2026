@@ -63,6 +63,30 @@ jobs:
       - name: Mount the tarot site under /tarot/
         run: mv tarot/dist dist/tarot
 
+      - name: Check out the orienteering game
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: QRACON-tw/Qracon2026_Orienteering
+          ref: main
+          path: orienteering
+          persist-credentials: false
+
+      - name: Install orienteering dependencies
+        run: npm ci --no-audit --no-fund
+        working-directory: orienteering
+
+      - name: Build the orienteering game
+        run: npm run build
+        working-directory: orienteering
+        env:
+          ASTRO_SITE: https://qracon.entangletech.tw
+          ASTRO_BASE_PATH: /2026/orienteering
+          # Public API endpoint served from the NAS (not a secret; the browser calls it directly).
+          PUBLIC_API_BASE_URL: https://qracon.gonets.top
+
+      - name: Mount the orienteering game under /orienteering/
+        run: mv orienteering/dist dist/orienteering
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
