@@ -3,17 +3,65 @@ name: Deploy QRACON 2026 to GitHub Pages
 on:
   push:
     branches: [main]
+  # The tarot and orienteering sub-sites live in their own repositories; every 15 minutes check whether either
+  # main branch moved and redeploy only then (no cross-repository token needed).
+  schedule:
+    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: github-pages
-  cancel-in-progress: true
-
 jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      deploy: ${{ steps.decision.outputs.deploy }}
+      marker: ${{ steps.revisions.outputs.marker }}
+    steps:
+      - name: Read the site and sub-site revisions
+        id: revisions
+        shell: bash
+        run: |
+          tarot="$(git ls-remote https://github.com/QRACON-tw/Qracon2026_Tarot.git refs/heads/main | awk 'NR == 1 { print $1 }')"
+          orienteering="$(git ls-remote https://github.com/QRACON-tw/Qracon2026_Orienteering.git refs/heads/main | awk 'NR == 1 { print $1 }')"
+          for revision in "$tarot" "$orienteering"; do
+            if [[ ! "$revision" =~ ^[0-9a-f]{40,64}$ ]]; then
+              echo "Could not resolve a sub-site revision" >&2
+              exit 1
+            fi
+          done
+          echo "marker=${GITHUB_SHA}-${tarot}-${orienteering}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the previously published revision marker
+        id: published
+        uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: .published-revisions
+          key: published-${{ steps.revisions.outputs.marker }}
+
+      - name: Decide whether to deploy
+        id: decision
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          CACHE_HIT: ${{ steps.published.outputs.cache-hit }}
+        shell: bash
+        run: |
+          deploy=true
+          if [[ "$EVENT_NAME" == "schedule" && "$CACHE_HIT" == "true" ]]; then
+            deploy=false
+          fi
+          echo "deploy=${deploy}" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: resolve
+    if: needs.resolve.outputs.deploy == 'true'
+    # Only real deployments share the Pages group, so a skipped scheduled check never cancels a deployment.
+    concurrency:
+      group: github-pages
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -96,11 +144,12 @@ jobs:
           path: dist
 
   deploy:
+    needs: [resolve, build]
+    if: needs.resolve.outputs.deploy == 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    needs: build
     permissions:
       pages: write
       id-token: write
@@ -108,3 +157,16 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      - name: Prepare the published revision marker
+        env:
+          MARKER: ${{ needs.resolve.outputs.marker }}
+        run: |
+          mkdir -p .published-revisions
+          printf '%s\n' "${MARKER}" > .published-revisions/marker
+
+      - name: Save the published revision marker
+        uses: actions/cache/save@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: .published-revisions
+          key: published-${{ needs.resolve.outputs.marker }}
