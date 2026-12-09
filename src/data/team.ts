@@ -33,7 +33,7 @@ export const teamGroups: TeamGroup[] = [
     name: '行銷組',
     en: 'MARKETING',
     blurb: '社群經營、對外宣傳與報名推廣。',
-    members: ['李中原', '劉苡媗', '王璿雅', '石荃安', '程品叡', '郭芮綺'],
+    members: ['李中原', '劉苡媗', '王璿雅', '石荃安', '程品叡'],
   },
   {
     id: 'finance',
