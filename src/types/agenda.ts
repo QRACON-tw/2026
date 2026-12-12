@@ -14,7 +14,7 @@ export type SessionType =
   | 'break'
   | 'departure';
 
-export type RoomKind = 'hall' | 'center' | 'meeting' | 'outdoor' | 'cafe';
+export type RoomKind = 'hall' | 'center' | 'meeting' | 'outdoor' | 'cafe' | 'corridor';
 
 export interface Room {
   id: RoomId;
@@ -26,7 +26,7 @@ export interface Room {
   capacity?: number;
 }
 
-export type RoomId = 'hall' | 'key' | 'multi1' | 'multi2' | 'multi3' | 'cafe';
+export type RoomId = 'hall' | 'key' | 'multi1' | 'multi2' | 'multi3' | 'cafe' | 'corridor';
 
 export interface Session {
   

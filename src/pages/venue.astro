@@ -3,8 +3,6 @@ import TransportInfo from '../components/TransportInfo.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHead from '../components/PageHead.astro';
 import StationSign from '../components/StationSign.astro';
-import Stamp from '../components/Stamp.astro';
-import { agendaEntries, spaces } from '../data/agenda';
 import { sessions, isListed } from '../data/sessions';
 import { minutesOf } from '../utils/time';
 import { site } from '../data/site';
@@ -23,20 +21,6 @@ const usage = (id: RoomId) => {
   const titles = inRoom.slice(0, 2).map((s) => s.title);
   return inRoom.length > 2 ? `${titles.join('、')} 等 ${inRoom.length} 場` : titles.join('、');
 };
-
-const timedUsage = (place: string) =>
-  agendaEntries
-    .filter((item) => item.kind === 'program' && item.place === place)
-    .map((item) => item.title);
-
-const multiRoom2Usage = [usage('multi2'), ...timedUsage('多功能會議室 (2)')]
-  .filter((title) => title !== '—')
-  .join('、');
-
-const cafeUsage = spaces
-  .filter((space) => space.place === '2 樓咖啡廳')
-  .map((space) => space.name)
-  .join('、');
 
 const baseUrl = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
@@ -58,26 +42,26 @@ const venueRows = [
   {
     name: '多功能會議室（1）',
     capacity: '50 人',
-    use: timedUsage('多功能會議室（1）').join('、') || '—',
+    use: usage('multi1'),
     location: '學人會館 2 樓',
   },
   {
     name: '多功能會議室（2）',
     capacity: '50 人',
-    use: multiRoom2Usage || '—',
+    use: usage('multi2'),
     location: '學人會館 2 樓',
   },
   {
     name: '多功能會議室（3）',
     capacity: '50 人',
-    use: timedUsage('多功能會議室（3）').join('、') || '—',
+    use: usage('multi3'),
     location: '學人會館 2 樓',
   },
   {
-    name: '2 樓咖啡廳',
+    name: '學人會館二樓走廊',
     capacity: '—',
-    use: cafeUsage || '—',
-    location: '2 樓',
+    use: usage('corridor'),
+    location: '學人會館 2 樓',
   },
 ];
 
@@ -159,13 +143,7 @@ const structuredData = [buildBreadcrumbStructuredData(breadcrumbs, siteUrl)];
               <td class="tnum">{room.capacity}</td>
               <td>{room.use}</td>
               <td>
-                {room.name === '2 樓咖啡廳' ? (
-                  <span class="rooms-table__location">
-                    {room.location} <Stamp label="棟別待確認" tilt={false} />
-                  </span>
-                ) : (
-                  room.location
-                )}
+                {room.location}
               </td>
             </tr>
           ))}

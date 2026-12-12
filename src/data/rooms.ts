@@ -7,11 +7,11 @@ export const rooms: Room[] = [
   { id: 'multi1', name: '多功能會議室 (1)', short: '多功能會議室 (1)', kind: 'meeting' },
   { id: 'multi2', name: '多功能會議室（2）', short: '多功能會議室 2', kind: 'meeting' },
   { id: 'multi3', name: '多功能會議室 (3)', short: '多功能會議室 (3)', kind: 'meeting' },
-  { id: 'cafe', name: '2 樓咖啡廳', short: '2 樓咖啡廳', kind: 'cafe' },
+  { id: 'corridor', name: '學人會館二樓走廊', short: '學人會館二樓走廊', kind: 'corridor' },
 ];
 
-// 主議程表列出四個有場次或活動的場地；其他場地列在表格下方。
-const timetableRoomIds: RoomId[] = ['hall', 'key', 'multi1', 'multi3'];
+// 主議程表依 2026-12-12 議程總表圖列出六個場地欄位（順序與總表一致）。
+const timetableRoomIds: RoomId[] = ['hall', 'key', 'multi1', 'multi2', 'multi3', 'corridor'];
 export const timetableRooms: Room[] = timetableRoomIds.map((id) => roomById(id));
 export const roomIndex = new Map<RoomId, number>(timetableRooms.map((room, i) => [room.id, i]));
 
