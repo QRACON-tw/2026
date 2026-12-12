@@ -61,7 +61,7 @@ export const teamGroups: TeamGroup[] = [
     name: '攝影組',
     en: 'PHOTO',
     blurb: '活動記錄與影像素材。',
-    members: ['馬子翔', '吳佳軒', '邱沛琳', '林子茵', '簡秀臻'],
+    members: ['馬子翔', '邱沛琳', '林子茵', '簡秀臻', '鄭安', '黃晨瑄', '莊宗諺', '趙以婷'],
   },
   {
     id: 'flex',
