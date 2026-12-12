@@ -55,7 +55,7 @@ export const site: SiteInfo = {
   organizers: ['EntangleTech 前瞻量子教育平台'],
   theme: {
     title: '薛丁格的貓',
-    tagline: '量子冒險者',
+    tagline: '12/13，一日量子冒險',
   },
   registration: {
     status: 'open',
