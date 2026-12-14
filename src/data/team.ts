@@ -84,6 +84,13 @@ export const teamGroups: TeamGroup[] = [
       '楊翊廷',
     ],
   },
+  {
+    id: 'dev',
+    name: '開發組',
+    en: 'DEV',
+    blurb: '官網與大地遊戲系統的開發與維運。',
+    members: ['曾慶語', '吳哲宇'],
+  },
 ];
 
 export const teamHeadcount = new Set(teamGroups.flatMap((group) => group.members)).size;
