@@ -1,0 +1,24 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHead from '../components/PageHead.astro';
+import { buildBreadcrumbStructuredData } from '../utils/seo';
+
+const breadcrumbs = [
+  { label: '首頁', href: '/' },
+  { label: '回顧', href: '/recap/' },
+];
+const siteUrl = Astro.site ?? new URL(Astro.url.origin);
+const structuredData = [buildBreadcrumbStructuredData(breadcrumbs, siteUrl)];
+---
+
+<BaseLayout
+  title="回顧"
+  description="QRACON 2026 年會回顧：活動照片與海報。"
+  structuredData={structuredData}
+>
+  <PageHead title="回顧" status="籌備中" breadcrumbs={breadcrumbs} />
+
+  <div class="wrap">
+    <p>QRACON 2026 已於 2026 年 12 月 13 日圓滿落幕。活動照片與海報回顧整理中，完成後會放在這裡。</p>
+  </div>
+</BaseLayout>
