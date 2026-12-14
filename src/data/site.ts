@@ -58,7 +58,7 @@ export const site: SiteInfo = {
     tagline: '踏入量子，展開冒險',
   },
   registration: {
-    status: 'open',
+    status: 'closed',
     url: 'https://sqcs.kktix.cc/events/qracon2026',
     price: lowestFare.toLocaleString('en-US'),
   },
