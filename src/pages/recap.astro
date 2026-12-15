@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { buildBreadcrumbStructuredData } from '../utils/seo';
 import photoIndex from '../data/recap-photos.json';
+import catNames from '../data/recap-cats.json';
 
 const breadcrumbs = [
   { label: '首頁', href: '/' },
@@ -11,7 +12,7 @@ const siteUrl = Astro.site ?? new URL(Astro.url.origin);
 const structuredData = [buildBreadcrumbStructuredData(breadcrumbs, siteUrl)];
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const VIDEO_END = 281;
-const SPAWN_SEC = 1.3;
+const SPAWN_SEC = 0.85;
 
 // 閉幕影片（recap-720p.mp4）各段 → 議程、講者、對應的照片資料夾編號（照拍攝時間排序）
 const chapters = [
@@ -38,13 +39,20 @@ const chapters = [
   // 依時序平均取樣，數量約等於這一段會浮出的張數
   const want = Math.max(1, Math.min(pool.length, Math.ceil(dur / SPAWN_SEC)));
   const picked = Array.from({ length: want }, (_, k) => pool[Math.floor((k * pool.length) / want)]);
-  const fallWant = Math.min(pool.length, 10);
-  const fall = Array.from({ length: fallWant }, (_, k) => pool[Math.floor((k * pool.length) / fallWant)]);
   const id = (n: number) => `a${String(n).padStart(4, '0')}`;
-  return { ...c, dur, photos: picked.map(id), fall: fall.map(id) };
+  return { ...c, dur, photos: picked.map(id) };
 });
 
 const PHOTO_COUNT = 950;
+// 照片瀑布：全部照片，依資料夾（大致照一天的順序）分組，組內依拍攝時間
+const fallGroups = Object.keys(catNames)
+  .sort()
+  .map((k) => ({
+    title: (catNames as Record<string, string>)[k].replaceAll('_', '　·　'),
+    who: '',
+    photos: ((photoIndex as Record<string, number[]>)[k] ?? []).map((n) => `a${String(n).padStart(4, '0')}`),
+  }))
+  .filter((g) => g.photos.length);
 const allPhotos = Array.from({ length: PHOTO_COUNT }, (_, i) => `a${String(i + 1).padStart(4, '0')}`);
 const posters = Array.from({ length: 18 }, (_, i) => `poster-${String(i + 1).padStart(2, '0')}`);
 // 瀑布用：15 張內容海報（不含封面、篇章頁、結語）
@@ -143,14 +151,14 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     aria-label="那天的現場"
     data-pin="photos"
     data-base={base}
-    data-fall={JSON.stringify(chapters.map((c) => ({ title: c.title, who: c.who, photos: c.fall })))}
+    data-fall={JSON.stringify(fallGroups)}
   >
     <div class="pin__stage">
       <div class="pin__cols" data-cols></div>
       <div class="pin__shade" aria-hidden="true"></div>
       <p class="pin__caption" aria-live="polite" data-caption>
-        <span data-caption-who>那天的現場</span>
-        <strong data-caption-title>從清晨到閉幕，依時間一路往下</strong>
+        <span data-caption-who>那天的現場　·　{PHOTO_COUNT} 張</span>
+        <strong data-caption-title>從清晨到閉幕，一路往下</strong>
       </p>
     </div>
   </section>
@@ -448,7 +456,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
 
     const burstPhoto = () => {
       const pool = chapters[chIdx]?.photos ?? [];
-      if (!pool.length || live.length >= 11) return;
+      if (!pool.length || live.length >= 14) return;
       const id = pool[cursor++ % pool.length];
       angleN += 1;
       radiate(`${base}/recap/all/thumb/${id}.webp`, {
@@ -499,7 +507,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
         chIdx = -1;
         spawnTimer = window.setInterval(() => {
           if (state === 'film' && !video.paused) burstPhoto();
-        }, 1100);
+        }, 800);
         setChapter(indexAt(video.currentTime));
         if (!reduce) {
           // 直接開始播放；沒有使用者操作時瀏覽器只允許靜音自動播放
@@ -643,8 +651,8 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
         cols = [];
         const W = stage.clientWidth;
         H = stage.clientHeight;
-        const n = W < 600 ? (poster ? 2 : 3) : W < 1000 ? (poster ? 3 : 4) : poster ? 4 : 6;
-        const gap = 12;
+        const n = W < 600 ? (poster ? 2 : 4) : W < 1000 ? (poster ? 3 : 5) : poster ? 4 : 8;
+        const gap = poster ? 12 : 8;
         const colW = (W - gap * (n + 1)) / n;
         const lists: typeof items[] = Array.from({ length: n }, () => []);
         items.forEach((it, i) => lists[i % n].push(it));
@@ -674,7 +682,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
         });
         const maxTravel = Math.max(...cols.map((c) => c.travel));
         // 捲動距離 = 視窗高 + 內容行程的 0.8，讓捲動比內容移動稍慢，畫面不趕
-        pin.style.height = `${H + maxTravel * 0.8}px`;
+        pin.style.height = `${H + maxTravel * 0.9}px`;
         update();
       };
 
