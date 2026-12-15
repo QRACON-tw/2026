@@ -106,31 +106,24 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     <div class="stage__film">
       <div class="stage__frame">
         <video
-          controls
           preload="none"
           playsinline
           poster={`${base}/recap/video/poster.jpg`}
           src={`${base}/recap/video/recap-720p.mp4`}
           data-video
+          aria-label="閉幕影片，點一下播放或暫停"
         >
           你的瀏覽器不支援影片播放。
         </video>
+        <svg class="stage__muted" data-sound hidden aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 9h4l5-4v14l-5-4H4z" />
+          <path d="M17 9l4 6M21 9l-4 6" />
+        </svg>
+        <p class="stage__now" aria-live="polite" data-now>
+          <span class="stage__now-who" data-now-who>QRACON 2026</span>
+          <strong class="stage__now-title" data-now-title>十三場議程、一整天的量子冒險</strong>
+        </p>
       </div>
-      <p class="stage__now" aria-live="polite" data-now>
-        <span class="stage__now-who" data-now-who>QRACON 2026</span>
-        <strong class="stage__now-title" data-now-title>十三場議程、一整天的量子冒險</strong>
-      </p>
-      <ol class="stage__timeline" data-timeline aria-label="影片章節">
-        {
-          chapters.map((c) => (
-            <li style={`flex-grow:${c.dur}`}>
-              <button type="button" data-t={c.t} title={`${fmt(c.t)}　${c.title}`} aria-label={`${fmt(c.t)} ${c.title}`}></button>
-            </li>
-          ))
-        }
-      </ol>
-      <button type="button" class="stage__sound" data-sound hidden>開啟聲音</button>
-      <button type="button" class="stage__next" data-down>往下，看那天的現場　↓</button>
     </div>
 
     <div class="stage__expo">
@@ -400,7 +393,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     const nowWho = stage.querySelector<HTMLElement>('[data-now-who]');
     const nowTitle = stage.querySelector<HTMLElement>('[data-now-title]');
     const ticks = Array.from(stage.querySelectorAll<HTMLButtonElement>('[data-timeline] button'));
-    const soundBtn = stage.querySelector<HTMLButtonElement>('[data-sound]');
+    const soundBtn = stage.querySelector<SVGElement>('[data-sound]');
 
     type State = 'intro' | 'film' | 'end';
     let state: State = 'intro';
@@ -437,9 +430,10 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
       const r1 = r0 + (Math.random() - 0.5) * 10;
       const anim = img.animate(
         [
-          { opacity: 0, transform: `translate(-50%,-50%) scale(0.12) rotate(${r0}deg)` },
-          { opacity: 1, offset: 0.16 },
-          { opacity: 1, offset: 0.74 },
+          { opacity: 0, transform: `translate(-50%,-50%) scale(0.12) rotate(${r0}deg)`, zIndex: 1 },
+          { opacity: 1, offset: 0.16, zIndex: 1 },
+          { opacity: 1, offset: 0.3, zIndex: 4 },
+          { opacity: 1, offset: 0.74, zIndex: 4 },
           { opacity: 0, transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(1) rotate(${r1}deg)` },
         ],
         { duration: o.dur, easing: 'cubic-bezier(0.25, 0.6, 0.3, 1)', fill: 'forwards' },
@@ -491,7 +485,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     };
 
     const syncSound = () => {
-      if (soundBtn) soundBtn.hidden = !(state === 'film' && video.muted && !video.paused);
+      if (soundBtn) soundBtn.toggleAttribute('hidden', !(state === 'film' && video.muted && !video.paused));
     };
 
     const setState = (s: State) => {
@@ -535,10 +529,19 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
         document.getElementById('fall')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
       }),
     );
-    soundBtn?.addEventListener('click', () => {
-      video.muted = false;
-      syncSound();
-    });
+    // 觀眾在頁面上第一次互動（點擊、觸控、按鍵）就自動開聲音
+    let tappedWhileMuted = false;
+    video.addEventListener('pointerdown', () => (tappedWhileMuted = video.muted));
+    ['pointerdown', 'keydown'].forEach((ev) =>
+      window.addEventListener(
+        ev,
+        () => {
+          gesture = true;
+          if (state === 'film' && video.muted) video.muted = false;
+        },
+        { passive: true },
+      ),
+    );
 
     video.addEventListener('timeupdate', () => {
       if (state === 'film') setChapter(indexAt(video.currentTime));
@@ -554,6 +557,11 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     });
     video.addEventListener('volumechange', syncSound);
     video.addEventListener('ended', () => setState('end'));
+    video.addEventListener('click', () => {
+      if (tappedWhileMuted) return; // 這一下只是為了開聲音
+      if (video.paused) void video.play();
+      else video.pause();
+    });
     ticks.forEach((b) =>
       b.addEventListener('click', () => {
         gesture = true;
@@ -943,7 +951,6 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
   .stage__fx {
     position: absolute;
     inset: 0;
-    z-index: 1;
     overflow: hidden;
     pointer-events: none;
   }
@@ -953,7 +960,8 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     top: 50%;
     width: auto;
     max-width: none;
-    border: 0.35rem solid var(--color-white);
+    z-index: 1;
+    border: 0.3rem solid var(--color-white);
     box-shadow: 0 0.8rem 2.2rem rgb(0 0 0 / 0.55);
     opacity: 0;
     will-change: transform, opacity;
@@ -1001,7 +1009,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
   }
 
   .stage__film {
-    --fw: min(62vw, 64rem, calc((100svh - 4.5rem - 10rem) * 16 / 9));
+    --fw: min(72vw, 74rem, calc((100svh - 9rem) * 16 / 9));
     position: absolute;
     inset: 0;
     z-index: 3;
@@ -1025,7 +1033,6 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     width: var(--fw);
     transform: scale(0.6);
     transition: transform 1.4s cubic-bezier(0.2, 0.7, 0.2, 1);
-    box-shadow: 0 2rem 5rem rgb(0 0 0 / 0.7);
   }
   .stage[data-state='film'] .stage__frame {
     transform: none;
@@ -1034,14 +1041,22 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     display: block;
     width: 100%;
     aspect-ratio: 16 / 9;
-    background: #000;
+    background: transparent;
+    cursor: pointer;
+    /* 邊緣羽化，讓影片融進背後與周圍的照片 */
+    -webkit-mask-image: radial-gradient(ellipse 60% 64% at 50% 50%, #000 62%, transparent 100%);
+    mask-image: radial-gradient(ellipse 60% 64% at 50% 50%, #000 62%, transparent 100%);
   }
   .stage__now {
+    position: absolute;
+    left: 12%;
+    right: 12%;
+    bottom: 11%;
     display: grid;
     gap: 0.1rem;
-    width: var(--fw);
-    min-height: 3.6rem;
-    margin: var(--space-2) 0 0;
+    margin: 0;
+    pointer-events: none;
+    text-shadow: 0 0.1rem 0.9rem rgb(0 0 0 / 0.95), 0 0 0.3rem rgb(0 0 0 / 0.8);
   }
   .stage__now-who {
     color: rgb(255 255 255 / 0.7);
@@ -1091,32 +1106,23 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
   .stage__frame {
     position: relative;
   }
-  .stage__sound {
+  .stage__muted {
     position: absolute;
-    right: var(--space-3);
-    top: var(--space-3);
-    z-index: 5;
-    padding: var(--space-1) var(--space-3);
-    border: 1px solid rgb(255 255 255 / 0.8);
-    background: rgb(0 0 0 / 0.55);
-    color: var(--color-white);
-    font: inherit;
-    font-size: var(--text-sm);
-    cursor: pointer;
+    right: 5%;
+    top: 6%;
+    z-index: 2;
+    color: rgb(255 255 255 / 0.75);
+    filter: drop-shadow(0 0 0.4rem rgb(0 0 0 / 0.9));
+    pointer-events: none;
+    animation: muted-pulse 2.4s ease-in-out infinite;
   }
-  .stage__next {
-    position: absolute;
-    right: var(--space-5);
-    bottom: var(--space-5);
-    background: none;
-    border: 0;
-    border-bottom: 1px solid currentColor;
-    padding: 0 0 0.2rem;
-    color: var(--color-white);
-    font: inherit;
-    font-size: var(--text-sm);
-    letter-spacing: 0.1em;
-    cursor: pointer;
+  .stage__muted[hidden] {
+    display: none;
+  }
+  @keyframes muted-pulse {
+    50% {
+      opacity: 0.35;
+    }
   }
 
   .stage__expo {
