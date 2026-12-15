@@ -1434,7 +1434,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
   }
 
   .stage__film {
-    --fw: min(72vw, 74rem, calc((100svh - 9rem) * 16 / 9));
+    --fw: min(92vw, 120rem, calc((100svh - 5.5rem) * 16 / 9));
     position: absolute;
     inset: 0;
     z-index: 3;
@@ -2205,7 +2205,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
 
   @media (max-width: 799px) {
     .stage__film {
-      --fw: min(92vw, calc((100svh - 4.5rem - 11rem) * 16 / 9));
+      --fw: min(96vw, calc((100svh - 4.5rem - 8rem) * 16 / 9));
     }
     .stage__finale-title {
       font-size: var(--text-3xl);
