@@ -10,7 +10,6 @@ export const nav: NavItem[] = [
   { href: '/about/', label: '關於' },
   { href: '/sponsors/', label: '贊助' },
   { href: '/team/', label: '團隊' },
-  { href: '/recap/', label: '回顧' },
 ];
 
 export function isCurrent(itemHref: string, pathname: string): boolean {
