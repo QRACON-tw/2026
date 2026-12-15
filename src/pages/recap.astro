@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { buildBreadcrumbStructuredData } from '../utils/seo';
+import photoIndex from '../data/recap-photos.json';
 
 const breadcrumbs = [
   { label: '首頁', href: '/' },
@@ -9,30 +10,39 @@ const breadcrumbs = [
 const siteUrl = Astro.site ?? new URL(Astro.url.origin);
 const structuredData = [buildBreadcrumbStructuredData(breadcrumbs, siteUrl)];
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const pid = (n: number) => `p${String(n).padStart(2, '0')}`;
+const VIDEO_END = 281;
+const SPAWN_SEC = 1.3;
 
-// 閉幕影片（recap-720p.mp4）各段對應的議程與照片；t 為該段開始秒數。
+// 閉幕影片（recap-720p.mp4）各段 → 議程、講者、對應的照片資料夾編號（照拍攝時間排序）
 const chapters = [
-  { t: 0, title: '清晨，報到開始', who: '中央研究院南部院區', photos: [1, 31, 32] },
-  { t: 12, title: '開幕・總召集人致詞', who: '量子冒險啟程', photos: [2, 3, 4, 5] },
-  { t: 36, title: '開場嘉賓對談：量子計算如何影響我們的未來', who: '柯忠廷 博士 × 黃靜瑜 副教授', photos: [6] },
-  { t: 54, title: '邁向實用量子最佳化：從生活問題認識量子退火', who: '歐家和 教授', photos: [7, 8, 9] },
-  { t: 72, title: '超導量子電腦的進展與未來展望', who: '柯忠廷 博士', photos: [10, 11] },
-  { t: 84, title: '邁向高效能量子運算的挑戰與未來展望', who: '李泰岳 博士', photos: [12, 13] },
-  { t: 108, title: '講者訪談', who: '歐家和 教授', photos: [8, 9, 7] },
-  { t: 126, title: '量子錯誤更正', who: '郭吳高岳 教授', photos: [14, 15, 16] },
-  { t: 144, title: '工作坊、午餐與展區', who: 'NVIDIA 量子電腦工作坊・場外遊戲・海報展位', photos: [46, 29, 33, 30, 34, 35] },
-  { t: 174, title: '量子之旅：學習量子心路歷程', who: '向霖（Zack）', photos: [18] },
-  { t: 186, title: 'Amazon Braket 與 Microsoft Azure Quantum 雲端量子電腦', who: '黃亦得 博士', photos: [17] },
-  { t: 198, title: '量子軟體編譯與電子設計自動化', who: '江介宏 教授', photos: [21, 22, 23] },
-  { t: 210, title: '量子產業 ∕ 升學 現況與未來', who: '張仁瑀 創辦人', photos: [24, 25, 26] },
-  { t: 242, title: '量子雷達簡介', who: '黃琮暐 助理教授', photos: [27, 28] },
-  { t: 256, title: '閉幕、抽獎與大合照', who: '感謝每一位一起走完這趟冒險的人', photos: [36, 37, 38] },
-].map((c) => ({ ...c, photos: c.photos.map(pid) }));
+  { t: 0, title: '清晨，報到開始', who: '中央研究院南部院區', cats: ['01'] },
+  { t: 12, title: '開幕・總召集人致詞', who: '量子冒險啟程', cats: ['02'] },
+  { t: 36, title: '開場嘉賓對談：量子計算如何影響我們的未來', who: '柯忠廷 博士 × 黃靜瑜 副教授', cats: ['03'] },
+  { t: 54, title: '邁向實用量子最佳化：從生活問題認識量子退火', who: '歐家和 教授', cats: ['04'] },
+  { t: 72, title: '超導量子電腦的進展與未來展望', who: '柯忠廷 博士', cats: ['05'] },
+  { t: 84, title: '邁向高效能量子運算的挑戰與未來展望', who: '李泰岳 博士', cats: ['07'] },
+  { t: 108, title: '講者訪談', who: '歐家和 教授', cats: ['04'], reverse: true },
+  { t: 126, title: '量子錯誤更正', who: '郭吳高岳 教授', cats: ['09'] },
+  { t: 144, title: '工作坊、午餐與展區', who: 'NVIDIA 量子電腦工作坊・場外遊戲・海報展位', cats: ['13', '08', '20'] },
+  { t: 174, title: '量子之旅：學習量子心路歷程', who: '向霖（Zack）', cats: ['12'] },
+  { t: 186, title: 'Amazon Braket 與 Microsoft Azure Quantum 雲端量子電腦', who: '黃亦得 博士', cats: ['11'] },
+  { t: 198, title: '量子軟體編譯與電子設計自動化', who: '江介宏 教授', cats: ['15'] },
+  { t: 210, title: '量子產業 ∕ 升學 現況與未來', who: '張仁瑀 創辦人', cats: ['16'] },
+  { t: 242, title: '量子雷達簡介', who: '黃琮暐 助理教授', cats: ['17'] },
+  { t: 256, title: '閉幕、抽獎與大合照', who: '感謝每一位一起走完這趟冒險的人', cats: ['18', '19', '21'] },
+].map((c, i, arr) => {
+  const end = arr[i + 1]?.t ?? VIDEO_END;
+  const dur = end - c.t;
+  const idx = c.cats.flatMap((k) => (photoIndex as Record<string, number[]>)[k] ?? []);
+  const pool = c.reverse ? [...idx].reverse() : idx;
+  // 依時序平均取樣，數量約等於這一段會浮出的張數
+  const want = Math.max(1, Math.min(pool.length, Math.ceil(dur / SPAWN_SEC)));
+  const picked = Array.from({ length: want }, (_, k) => pool[Math.floor((k * pool.length) / want)]);
+  return { ...c, dur, photos: picked.map((n) => `a${String(n).padStart(4, '0')}`) };
+});
 
 const PHOTO_COUNT = 950;
 const allPhotos = Array.from({ length: PHOTO_COUNT }, (_, i) => `a${String(i + 1).padStart(4, '0')}`);
-// 量子進程展共 18 頁：封面、篇章頁、15 張主題海報、結語
 const posters = Array.from({ length: 18 }, (_, i) => `poster-${String(i + 1).padStart(2, '0')}`);
 const stats = [
   { label: '報名', n: 304, unit: '人' },
@@ -48,7 +58,16 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
   description="QRACON 2026 年會回顧：從南港到臺南、閉幕影片、現場照片與量子進程展海報。"
   structuredData={structuredData}
 >
-  <section class="hero" data-hero aria-labelledby="hero-title">
+  <section
+    class="stage hero"
+    data-hero
+    data-stage
+    data-state="intro"
+    data-base={base}
+    data-posters={JSON.stringify(posters)}
+    data-chapters={JSON.stringify(chapters.map((c) => ({ t: c.t, title: c.title, who: c.who, photos: c.photos })))}
+    aria-labelledby="hero-title"
+  >
     <img
       class="hero__photo"
       src={`${base}/recap/intro-2025.webp`}
@@ -57,6 +76,8 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     />
     <canvas class="hero__chaos" aria-hidden="true"></canvas>
     <div class="hero__shade" aria-hidden="true"></div>
+    <div class="stage__fx" data-fx aria-hidden="true"></div>
+
     <div class="hero__copy">
       <h1 id="hero-title" class="hero__title">QRACON 2026 回顧</h1>
       <p class="hero__line hero__line--a">
@@ -76,24 +97,10 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
         }
       </dl>
     </div>
-    <a class="hero__scroll" href="#recap-video">往下，回到現場</a>
-  </section>
+    <button type="button" class="hero__scroll" data-enter>進入回顧　▸</button>
 
-  <section
-    class="film"
-    id="recap-video"
-    aria-labelledby="film-title"
-    data-film
-    data-base={base}
-    data-photos={JSON.stringify(chapters.map((c) => c.photos))}
-  >
-    <div class="film__head">
-      <h2 id="film-title" class="film__title">閉幕影片</h2>
-      <p>按下播放，一場一場回到現場。</p>
-    </div>
-
-    <div class="film__stage">
-      <div class="film__player">
+    <div class="stage__film">
+      <div class="stage__frame">
         <video
           controls
           preload="none"
@@ -104,31 +111,40 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
         >
           你的瀏覽器不支援影片播放。
         </video>
-        <p class="film__now" aria-live="polite" data-now>
-          <span class="film__now-who" data-now-who>QRACON 2026</span>
-          <strong class="film__now-title" data-now-title>十三場議程、一整天的量子冒險</strong>
-        </p>
       </div>
-      <div class="film__float" aria-hidden="true" data-float></div>
+      <p class="stage__now" aria-live="polite" data-now>
+        <span class="stage__now-who" data-now-who>QRACON 2026</span>
+        <strong class="stage__now-title" data-now-title>十三場議程、一整天的量子冒險</strong>
+      </p>
+      <ol class="stage__timeline" data-timeline aria-label="影片章節">
+        {
+          chapters.map((c) => (
+            <li style={`flex-grow:${c.dur}`}>
+              <button type="button" data-t={c.t} title={`${fmt(c.t)}　${c.title}`} aria-label={`${fmt(c.t)} ${c.title}`}></button>
+            </li>
+          ))
+        }
+      </ol>
+      <button type="button" class="stage__next" data-to-expo>看海報　▸</button>
     </div>
 
-    <ol class="film__chapters" data-chapters>
-      {
-        chapters.map((c) => (
-          <li>
-            <button type="button" data-t={c.t}>
-              <time>{fmt(c.t)}</time>
-              <span>{c.title}</span>
-              <small>{c.who}</small>
-            </button>
-          </li>
-        ))
-      }
-    </ol>
+    <div class="stage__expo">
+      <p class="stage__expo-label" data-expo-label>量子進程展</p>
+      <div class="stage__finale" data-finale>
+        <p class="stage__finale-title">量子未來，由你探索。</p>
+        <div class="stage__finale-actions">
+          <button type="button" data-replay>重看影片</button>
+          <a href="#archive">完整相簿</a>
+          <a href="#expo">翻閱海報</a>
+        </div>
+      </div>
+    </div>
+  </section>
 
-    <details class="film__more">
-      <summary>看全部現場照片（{allPhotos.length} 張）</summary>
-      <ul class="film__grid">
+  <div class="archive" id="archive">
+    <details class="archive__more">
+      <summary>完整相簿（{allPhotos.length} 張）</summary>
+      <ul class="archive__grid">
         {
           allPhotos.map((id, i) => (
             <li>
@@ -144,19 +160,11 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
           ))
         }
       </ul>
-      <p class="film__credit">照片：QRACON 2026 攝影組</p>
+      <p class="archive__credit">照片：QRACON 2026 攝影組</p>
     </details>
-  </section>
+  </div>
 
-  <section class="wall" aria-labelledby="wall-title">
-    <div class="wall__head">
-      <h2 id="wall-title" class="wall__title">那天的現場</h2>
-      <p>每次重新整理，都是一組不同的畫面。點選照片可放大。</p>
-    </div>
-    <div class="wall__window" data-wall data-count={PHOTO_COUNT} data-base={base}></div>
-  </section>
-
-  <section class="expo" aria-labelledby="expo-title" data-expo data-base={base}>
+  <section class="expo" id="expo" aria-labelledby="expo-title" data-expo data-base={base}>
     <div class="expo__head">
       <h2 id="expo-title" class="expo__title">量子進程展</h2>
       <p>從量子力學的誕生，一步步走向量子計算。共 {posters.length} 頁，左右切換翻閱。</p>
@@ -180,7 +188,6 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
         ))
       }
     </ol>
-    <p class="expo__end">量子未來，由你探索。</p>
   </section>
 
   <dialog class="recap-dialog" aria-label="放大檢視">
@@ -223,6 +230,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
       window.setTimeout(() => {
         hero.classList.add('is-stats');
         runCounters();
+        hero.dispatchEvent(new CustomEvent('hero:ready'));
       }, reduce ? 0 : 3300);
     };
 
@@ -339,25 +347,88 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     window.addEventListener('pagehide', () => cancelAnimationFrame(raf));
   })();
 
-  /* ───────── 影片：依進度介紹議程、浮出照片 ───────── */
+  /* ───────── 舞台：影片為核心，照片與海報由中心向外長出 ───────── */
   (() => {
-    const film = document.querySelector<HTMLElement>('[data-film]');
-    const video = film?.querySelector<HTMLVideoElement>('[data-video]');
-    const float = film?.querySelector<HTMLElement>('[data-float]');
-    if (!film || !video || !float) return;
+    const stage = document.querySelector<HTMLElement>('[data-stage]');
+    const fx = stage?.querySelector<HTMLElement>('[data-fx]');
+    const video = stage?.querySelector<HTMLVideoElement>('[data-video]');
+    if (!stage || !fx || !video) return;
 
-    const base = film.dataset.base ?? '';
-    const buttons = Array.from(film.querySelectorAll<HTMLButtonElement>('[data-chapters] button'));
-    const chapters = buttons.map((b) => ({ t: Number(b.dataset.t) }));
-    const photoMap: string[][] = JSON.parse(film.dataset.photos ?? '[]');
+    const base = stage.dataset.base ?? '';
+    const chapters: { t: number; title: string; who: string; photos: string[] }[] = JSON.parse(stage.dataset.chapters ?? '[]');
+    const posters: string[] = JSON.parse(stage.dataset.posters ?? '[]');
+    const nowEl = stage.querySelector<HTMLElement>('[data-now]');
+    const nowWho = stage.querySelector<HTMLElement>('[data-now-who]');
+    const nowTitle = stage.querySelector<HTMLElement>('[data-now-title]');
+    const ticks = Array.from(stage.querySelectorAll<HTMLButtonElement>('[data-timeline] button'));
+    const label = stage.querySelector<HTMLElement>('[data-expo-label]');
 
-    const nowWho = film.querySelector<HTMLElement>('[data-now-who]');
-    const nowTitle = film.querySelector<HTMLElement>('[data-now-title]');
-    const now = film.querySelector<HTMLElement>('[data-now]');
-
-    let current = -1;
+    type State = 'intro' | 'film' | 'expo' | 'end';
+    let state: State = 'intro';
+    let live: Animation[] = [];
+    let spawnTimer = 0;
+    let expoTimer = 0;
+    let autoTimer = 0;
+    let chIdx = -1;
     let cursor = 0;
-    let side = 0;
+    let angleN = 0;
+
+    const clearFx = () => {
+      window.clearInterval(spawnTimer);
+      window.clearTimeout(expoTimer);
+      live.forEach((a) => a.cancel());
+      live = [];
+      fx.replaceChildren();
+    };
+
+    /** 從畫面中心長出來，往外飄並淡出 */
+    const radiate = (src: string, o: { h: number; ang: number; kx: number; ky: number; dur: number; poster?: boolean }) => {
+      if (reduce) return;
+      const w = fx.clientWidth;
+      const h = fx.clientHeight;
+      const img = new Image();
+      img.className = o.poster ? 'fx-item is-poster' : 'fx-item';
+      img.alt = '';
+      img.decoding = 'async';
+      img.src = src;
+      img.style.height = `${o.h}px`;
+      fx.appendChild(img);
+      const dx = Math.cos(o.ang) * w * o.kx;
+      const dy = Math.sin(o.ang) * h * o.ky;
+      const spin = o.poster ? 3 : 14;
+      const r0 = (Math.random() - 0.5) * spin;
+      const r1 = r0 + (Math.random() - 0.5) * spin * 0.7;
+      const anim = img.animate(
+        [
+          { opacity: 0, transform: `translate(-50%,-50%) scale(0.12) rotate(${r0}deg)` },
+          { opacity: 1, offset: 0.16 },
+          { opacity: 1, offset: 0.74 },
+          { opacity: 0, transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(1) rotate(${r1}deg)` },
+        ],
+        { duration: o.dur, easing: 'cubic-bezier(0.25, 0.6, 0.3, 1)', fill: 'forwards' },
+      );
+      live.push(anim);
+      if (video.paused && state === 'film') anim.pause();
+      anim.onfinish = () => {
+        img.remove();
+        live = live.filter((a) => a !== anim);
+      };
+    };
+
+    const burstPhoto = () => {
+      const pool = chapters[chIdx]?.photos ?? [];
+      if (!pool.length || live.length >= 11) return;
+      const id = pool[cursor++ % pool.length];
+      const h = fx.clientHeight;
+      angleN += 1;
+      radiate(`${base}/recap/all/thumb/${id}.webp`, {
+        h: h * (0.3 + Math.random() * 0.16),
+        ang: ((angleN * 137.508 + 25) * Math.PI) / 180,
+        kx: 0.52 + Math.random() * 0.2,
+        ky: 0.55 + Math.random() * 0.2,
+        dur: 8500 + Math.random() * 2500,
+      });
+    };
 
     const indexAt = (sec: number) => {
       let i = 0;
@@ -367,125 +438,103 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
       return i;
     };
 
-    const spawn = () => {
-      if (reduce || video.paused || current < 0) return;
-      const pool = photoMap[current] ?? [];
-      if (!pool.length || float.childElementCount >= 6) return;
-      const id = pool[cursor++ % pool.length];
-      const img = document.createElement('img');
-      img.className = 'float-photo';
-      img.alt = '';
-      img.src = `${base}/recap/photos/thumb/${id}.webp`;
-      const narrow = window.matchMedia('(max-width: 799px)').matches;
-      side = (side + 1) % 2;
-      const left = narrow ? 2 + Math.random() * 48 : side ? 72 + Math.random() * 12 : Math.random() * 12;
-      img.style.left = `${left}%`;
-      img.style.setProperty('--r', `${(Math.random() - 0.5) * 12}deg`);
-      img.style.setProperty('--travel', `${float.clientHeight + 260}px`);
-      img.style.animationDuration = `${9 + Math.random() * 4}s`;
-      img.addEventListener('animationend', () => img.remove());
-      float.appendChild(img);
-    };
-
     const setChapter = (i: number) => {
-      if (i === current) return;
-      current = i;
+      if (i === chIdx) return;
+      chIdx = i;
       cursor = 0;
-      buttons.forEach((b, n) => b.classList.toggle('is-active', n === i));
-      const b = buttons[i];
-      if (nowWho && nowTitle && now) {
-        now.classList.remove('is-in');
-        void now.offsetWidth;
-        nowWho.textContent = b.querySelector('small')?.textContent ?? '';
-        nowTitle.textContent = b.querySelector('span')?.textContent ?? '';
-        now.classList.add('is-in');
+      ticks.forEach((b, n) => b.classList.toggle('is-active', n === i));
+      if (nowEl && nowWho && nowTitle) {
+        nowEl.classList.remove('is-in');
+        void nowEl.offsetWidth;
+        nowWho.textContent = chapters[i].who;
+        nowTitle.textContent = chapters[i].title;
+        nowEl.classList.add('is-in');
       }
-      float.replaceChildren();
-      spawn();
-      window.setTimeout(spawn, 1200);
+      // 上一段的照片加速離場，畫面跟著講者換場
+      live.forEach((a) => (a.playbackRate = 2.6));
+      burstPhoto();
     };
 
-    video.addEventListener('timeupdate', () => setChapter(indexAt(video.currentTime)));
-    video.addEventListener('play', () => {
-      float.classList.remove('is-paused');
-      setChapter(indexAt(video.currentTime));
-      spawn();
-    });
-    video.addEventListener('pause', () => float.classList.add('is-paused'));
-    window.setInterval(spawn, 2600);
+    const startSpawning = () => {
+      window.clearInterval(spawnTimer);
+      spawnTimer = window.setInterval(() => {
+        if (state === 'film' && !video.paused) burstPhoto();
+      }, 1100);
+    };
 
-    buttons.forEach((b) =>
+    const runExpo = () => {
+      clearFx();
+      if (reduce || !posters.length) {
+        setState('end');
+        return;
+      }
+      let n = 0;
+      const next = () => {
+        if (state !== 'expo') return;
+        if (n >= posters.length) {
+          expoTimer = window.setTimeout(() => setState('end'), 8500);
+          return;
+        }
+        const left = n % 2 === 1;
+        const mobile = fx.clientWidth < 700;
+        radiate(`${base}/recap/posters/full/${posters[n]}.webp`, {
+          h: fx.clientHeight * (mobile ? 0.56 : 0.64),
+          ang: (left ? Math.PI : 0) + (Math.random() - 0.5) * 0.3,
+          kx: mobile ? 0.3 : 0.36,
+          ky: 0.1,
+          dur: 11000,
+          poster: true,
+        });
+        if (label) label.textContent = n === 0 ? '量子進程展' : `量子進程展　${n + 1} / ${posters.length}`;
+        n += 1;
+        expoTimer = window.setTimeout(next, 2300);
+      };
+      next();
+    };
+
+    const setState = (s: State) => {
+      if (s === state) return;
+      state = s;
+      stage.dataset.state = s;
+      window.clearTimeout(autoTimer);
+      if (s !== 'film') video.pause();
+      if (s === 'film') {
+        clearFx();
+        chIdx = -1;
+        startSpawning();
+        setChapter(indexAt(video.currentTime));
+      }
+      if (s === 'expo') runExpo();
+      if (s === 'end') clearFx();
+    };
+
+    stage.addEventListener('hero:ready', () => {
+      if (!reduce) autoTimer = window.setTimeout(() => setState('film'), 8000);
+    });
+    stage.querySelector('[data-enter]')?.addEventListener('click', () => setState('film'));
+    stage.querySelector('[data-to-expo]')?.addEventListener('click', () => setState('expo'));
+    stage.querySelector('[data-replay]')?.addEventListener('click', () => {
+      video.currentTime = 0;
+      setState('film');
+      void video.play();
+    });
+
+    video.addEventListener('timeupdate', () => {
+      if (state === 'film') setChapter(indexAt(video.currentTime));
+    });
+    video.addEventListener('play', () => {
+      live.forEach((a) => a.play());
+      setChapter(indexAt(video.currentTime));
+    });
+    video.addEventListener('pause', () => live.forEach((a) => a.pause()));
+    video.addEventListener('ended', () => setState('expo'));
+
+    ticks.forEach((b) =>
       b.addEventListener('click', () => {
         video.currentTime = Number(b.dataset.t) + 0.05;
         void video.play();
-        video.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
       }),
     );
-  })();
-
-  /* ───────── 照片：由下往上的跑馬燈 ───────── */
-  (() => {
-    const wall = document.querySelector<HTMLElement>('[data-wall]');
-    if (!wall) return;
-    const total = Number(wall.dataset.count);
-    const base = wall.dataset.base ?? '';
-    const SAMPLE = 60;
-
-    const shuffle = <T,>(a: T[]) => {
-      const r = [...a];
-      for (let i = r.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [r[i], r[j]] = [r[j], r[i]];
-      }
-      return r;
-    };
-    const colCount = () => (window.innerWidth < 600 ? 2 : window.innerWidth < 1000 ? 3 : 5);
-    const pool = shuffle(Array.from({ length: total }, (_, i) => `a${String(i + 1).padStart(4, '0')}`)).slice(0, SAMPLE);
-
-    const render = () => {
-      const n = colCount();
-      const cols: string[][] = Array.from({ length: n }, () => []);
-      pool.forEach((id, i) => cols[i % n].push(id));
-      wall.replaceChildren();
-      cols.forEach((list, ci) => {
-        const ul = document.createElement('ul');
-        ul.className = 'wall__col';
-        ul.style.setProperty('--dur', `${70 + Math.random() * 50}s`);
-        ul.style.setProperty('--delay', `-${Math.random() * 60}s`);
-        ul.style.marginTop = `${(ci % 2) * 3}rem`;
-        // 同一欄放兩輪，第二輪給捲動無縫銜接用
-        [...list, ...list].forEach((id, k) => {
-          const li = document.createElement('li');
-          const dup = k >= list.length;
-          if (dup) {
-            li.className = 'is-dup';
-            li.setAttribute('aria-hidden', 'true');
-          }
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.dataset.open = `${base}/recap/all/full/${id}.webp`;
-          btn.dataset.label = '現場照片';
-          if (dup) btn.tabIndex = -1;
-          const img = document.createElement('img');
-          img.src = `${base}/recap/all/thumb/${id}.webp`;
-          img.alt = dup ? '' : '現場照片';
-          img.loading = 'lazy';
-          img.decoding = 'async';
-          btn.appendChild(img);
-          li.appendChild(btn);
-          ul.appendChild(li);
-        });
-        wall.appendChild(ul);
-      });
-    };
-    render();
-    let cols = colCount();
-    window.addEventListener('resize', () => {
-      if (colCount() !== cols) {
-        cols = colCount();
-        render();
-      }
-    });
   })();
 
   /* ───────── 海報：翻頁展 ───────── */
@@ -701,71 +750,124 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     transition-delay: 2.5s;
   }
 
-  /* ───────── 影片 ───────── */
-  .film {
-    background: var(--color-ink);
-    color: var(--color-white);
-    padding: var(--space-9, 6rem) 0 var(--space-8);
+  /* ───────── 舞台 ───────── */
+  .stage {
+    height: calc(100svh - 4.5rem);
+    min-height: 34rem;
   }
-  .film__head,
-  .film__chapters,
-  .film__more {
-    width: min(100% - 2.5rem, 78rem);
-    margin-inline: auto;
-  }
-  .film__head {
-    margin-bottom: var(--space-6);
-  }
-  .film__title,
-  .wall__title {
-    margin: 0 0 var(--space-2);
-    font-family: var(--font-sign);
-    font-weight: var(--weight-sign-heavy);
-    font-size: var(--text-3xl);
-    line-height: 1.05;
-  }
-  .film__head p,
-  .wall__head p {
-    margin: 0;
-    color: rgb(255 255 255 / 0.75);
-  }
-  .film__stage {
-    position: relative;
+  .stage__fx {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
     overflow: hidden;
-    min-height: 32rem;
-    padding: var(--space-6) 0;
-    display: grid;
+    pointer-events: none;
+  }
+  .stage__fx :global(.fx-item) {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: auto;
+    max-width: none;
+    border: 0.35rem solid var(--color-white);
+    box-shadow: 0 0.8rem 2.2rem rgb(0 0 0 / 0.55);
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  .stage__fx :global(.fx-item.is-poster) {
+    border: 0;
+    background: #fff;
+  }
+  :global(.js) .hero.stage:not([data-state='intro']) .hero__copy,
+  :global(.js) .hero.stage:not([data-state='intro']) .hero__scroll {
+    opacity: 0;
+    transform: translateY(-1.5rem);
+    pointer-events: none;
+    transition:
+      opacity 0.9s ease,
+      transform 0.9s ease;
+  }
+  .hero__scroll {
+    background: none;
+    border: 0;
+    border-bottom: 1px solid currentColor;
+    padding: 0 0 0.2rem;
+    cursor: pointer;
+    font: inherit;
+    font-size: var(--text-sm);
+    z-index: 4;
+  }
+  :global(.js) .hero:not(.is-stats) .hero__scroll {
+    pointer-events: none;
+  }
+  :global(.js) .hero.stage[data-state='film'] .hero__photo {
+    filter: blur(16px) brightness(0.3);
+    transform: scale(1.08);
+    transition:
+      filter 1.6s ease,
+      transform 2.4s ease;
+  }
+  :global(.js) .hero.stage[data-state='expo'] .hero__photo,
+  :global(.js) .hero.stage[data-state='end'] .hero__photo {
+    filter: blur(22px) brightness(0.16);
+    transform: scale(1.1);
+    transition:
+      filter 1.6s ease,
+      transform 2.4s ease;
+  }
+
+  .stage__film {
+    --fw: min(62vw, 64rem, calc((100svh - 4.5rem - 10rem) * 16 / 9));
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
     align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.9s ease,
+      visibility 0s 0.9s;
   }
-  .film__player {
-    position: relative;
-    z-index: 2;
-    width: min(56%, 62rem);
-    margin-inline: auto;
+  .stage[data-state='film'] .stage__film {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0.5s, 0s;
   }
-  .film__player video {
+  .stage__frame {
+    width: var(--fw);
+    transform: scale(0.6);
+    transition: transform 1.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+    box-shadow: 0 2rem 5rem rgb(0 0 0 / 0.7);
+  }
+  .stage[data-state='film'] .stage__frame {
+    transform: none;
+  }
+  .stage__frame video {
     display: block;
     width: 100%;
     aspect-ratio: 16 / 9;
     background: #000;
-    box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.6);
   }
-  .film__now {
+  .stage__now {
     display: grid;
-    gap: 0.15rem;
-    margin: var(--space-4) 0 0;
-    min-height: 4.2rem;
+    gap: 0.1rem;
+    width: var(--fw);
+    min-height: 3.6rem;
+    margin: var(--space-2) 0 0;
   }
-  .film__now-who {
+  .stage__now-who {
     color: rgb(255 255 255 / 0.7);
     font-size: var(--text-sm);
     letter-spacing: 0.08em;
   }
-  .film__now-title {
-    font-size: var(--text-xl);
+  .stage__now-title {
+    font-size: var(--text-lg);
     line-height: 1.35;
   }
-  .film__now.is-in {
+  .stage__now.is-in {
     animation: now-in 0.7s ease both;
   }
   @keyframes now-in {
@@ -774,101 +876,132 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
       transform: translateY(10px);
     }
   }
-
-  .film__float {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
-  }
-  .film__float :global(.float-photo) {
-    position: absolute;
-    top: 100%;
-    width: clamp(8rem, 16vw, 15rem);
-    aspect-ratio: 3 / 2;
-    object-fit: cover;
-    border: 0.4rem solid var(--color-white);
-    box-shadow: 0 0.8rem 2rem rgb(0 0 0 / 0.55);
-    opacity: 0;
-    animation: rise linear forwards;
-  }
-  .film__float.is-paused :global(.float-photo) {
-    animation-play-state: paused;
-  }
-  @keyframes rise {
-    0% {
-      opacity: 0;
-      transform: translateY(0) rotate(var(--r));
-    }
-    10% {
-      opacity: 1;
-    }
-    85% {
-      opacity: 1;
-    }
-    100% {
-      opacity: 0;
-      transform: translateY(calc(var(--travel) * -1)) rotate(var(--r));
-    }
-  }
-
-  .film__chapters {
-    list-style: none;
+  .stage__timeline {
+    display: flex;
+    gap: 3px;
+    width: var(--fw);
+    margin: 0;
     padding: 0;
-    margin-top: var(--space-5);
-    margin-bottom: var(--space-6);
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-    gap: var(--space-2);
+    list-style: none;
   }
-  .film__chapters button {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 0.1rem var(--space-3);
+  .stage__timeline li {
+    flex-basis: 0;
+    min-width: 0;
+  }
+  .stage__timeline button {
+    display: block;
     width: 100%;
-    height: 100%;
-    padding: var(--space-3);
-    text-align: left;
-    color: inherit;
-    font: inherit;
-    background: transparent;
-    border: 1px solid rgb(255 255 255 / 0.25);
+    height: 0.9rem;
+    padding: 0;
+    border: 0;
+    background: rgb(255 255 255 / 0.28);
+    background-clip: content-box;
+    border-block: 0.35rem solid transparent;
     cursor: pointer;
   }
-  .film__chapters time {
-    grid-row: span 2;
+  .stage__timeline button:hover,
+  .stage__timeline button.is-active {
+    background-color: var(--color-white);
+  }
+  .stage__next {
+    position: absolute;
+    right: var(--space-5);
+    bottom: var(--space-5);
+    background: none;
+    border: 0;
+    border-bottom: 1px solid currentColor;
+    padding: 0 0 0.2rem;
+    color: var(--color-white);
+    font: inherit;
+    font-size: var(--text-sm);
+    letter-spacing: 0.1em;
+    cursor: pointer;
+  }
+
+  .stage__expo {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    display: grid;
+    place-items: center;
+  }
+  .stage__expo-label {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: var(--space-6);
+    margin: 0;
+    text-align: center;
     font-family: var(--font-sign);
     font-weight: var(--weight-sign-heavy);
-    font-size: var(--text-lg);
-    color: rgb(255 255 255 / 0.65);
+    font-size: var(--text-xl);
+    letter-spacing: 0.14em;
+    opacity: 0;
+    transition: opacity 1s ease;
   }
-  .film__chapters span {
-    font-weight: var(--weight-bold);
-    font-size: var(--text-sm);
-    line-height: 1.4;
+  .stage[data-state='expo'] .stage__expo-label {
+    opacity: 1;
   }
-  .film__chapters small {
-    font-size: var(--text-xs);
-    color: rgb(255 255 255 / 0.65);
+  .stage__finale {
+    text-align: center;
+    opacity: 0;
+    transform: scale(0.92);
+    transition:
+      opacity 1.4s ease,
+      transform 1.4s ease;
   }
-  .film__chapters button:hover,
-  .film__chapters button.is-active {
+  .stage[data-state='end'] .stage__finale {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+  .stage__finale-title {
+    margin: 0 0 var(--space-5);
+    font-family: var(--font-sign);
+    font-weight: var(--weight-sign-heavy);
+    font-size: var(--text-display);
+    line-height: 1.05;
+    letter-spacing: 0.04em;
+  }
+  .stage__finale-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    justify-content: center;
+  }
+  .stage__finale-actions button,
+  .stage__finale-actions a {
+    padding: var(--space-2) var(--space-5);
+    border: 1px solid rgb(255 255 255 / 0.7);
+    background: transparent;
+    color: var(--color-white);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .stage__finale-actions button:hover,
+  .stage__finale-actions a:hover {
     background: var(--color-white);
     color: var(--color-ink);
   }
-  .film__chapters button:hover time,
-  .film__chapters button.is-active time,
-  .film__chapters button:hover small,
-  .film__chapters button.is-active small {
-    color: var(--color-ink-soft);
-  }
 
-  .film__more summary {
+  /* ───────── 完整收藏 ───────── */
+  .archive {
+    background: var(--color-ink);
+    color: var(--color-white);
+    padding: var(--space-6) 0 var(--space-4);
+  }
+  .archive__more {
+    width: min(100% - 2.5rem, 78rem);
+    margin-inline: auto;
+  }
+  .archive__more summary {
     cursor: pointer;
     font-weight: var(--weight-bold);
     padding: var(--space-3) 0;
   }
-  .film__grid {
+  .archive__grid {
     list-style: none;
     margin: var(--space-4) 0;
     padding: 0;
@@ -876,7 +1009,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     gap: var(--space-2);
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
   }
-  .film__grid button {
+  .archive__grid button {
     display: block;
     width: 100%;
     padding: 0;
@@ -884,72 +1017,18 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     background: #111;
     cursor: zoom-in;
   }
-  .film__grid img {
+  .archive__grid img {
     display: block;
     width: 100%;
     aspect-ratio: 3 / 2;
     object-fit: cover;
   }
-  .film__credit {
+  .archive__credit {
     margin: 0;
     font-size: var(--text-sm);
     color: rgb(255 255 255 / 0.65);
   }
 
-  /* ───────── 海報跑馬燈 ───────── */
-  .wall {
-    background: var(--color-ink);
-    color: var(--color-white);
-    padding: var(--space-6) 0 var(--space-9, 6rem);
-    border-top: 1px solid rgb(255 255 255 / 0.2);
-  }
-  .wall__head {
-    width: min(100% - 2.5rem, 78rem);
-    margin: 0 auto var(--space-5);
-  }
-  .wall__window {
-    position: relative;
-    height: min(92svh, 60rem);
-    overflow: hidden;
-    display: flex;
-    gap: var(--space-3);
-    justify-content: center;
-    padding-inline: var(--space-3);
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
-    mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
-  }
-  .wall__window :global(.wall__col) {
-    flex: 1 1 0;
-    max-width: 20rem;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    animation: wall-up var(--dur, 55s) linear var(--delay, 0s) infinite;
-  }
-  .wall__window:hover :global(.wall__col) {
-    animation-play-state: paused;
-  }
-  @keyframes wall-up {
-    to {
-      transform: translateY(calc(-50% - var(--space-3) / 2));
-    }
-  }
-  .wall__window :global(.wall__col button) {
-    display: block;
-    width: 100%;
-    padding: 0;
-    border: 0;
-    background: #111;
-    cursor: zoom-in;
-  }
-  .wall__window :global(.wall__col img) {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
   .expo {
     background: var(--color-ink);
     color: var(--color-white);
@@ -1105,47 +1184,15 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
   }
 
   @media (max-width: 799px) {
-    .film__stage {
-      display: block;
-      min-height: 0;
-      padding: var(--space-4) 0 0;
+    .stage__film {
+      --fw: min(92vw, calc((100svh - 4.5rem - 11rem) * 16 / 9));
     }
-    .film__player {
-      width: min(100% - 2.5rem, 40rem);
-    }
-    .film__float {
-      position: relative;
-      inset: auto;
-      height: 22rem;
-      margin-top: var(--space-4);
-    }
-    .film__float :global(.float-photo) {
-      width: 46vw;
+    .stage__finale-title {
+      font-size: var(--text-3xl);
     }
   }
-
   @media (prefers-reduced-motion: reduce) {
-    .wall__window {
-      display: block;
-      height: auto;
-      overflow: visible;
-      -webkit-mask-image: none;
-      mask-image: none;
-      columns: 2 10rem;
-      column-gap: var(--space-3);
-    }
-    .wall__window :global(.wall__col) {
-      display: contents;
-      animation: none;
-    }
-    .wall__window :global(li) {
-      break-inside: avoid;
-      margin-bottom: var(--space-3);
-    }
-    .wall__window :global(.is-dup) {
-      display: none;
-    }
-    .film__float {
+    .stage__fx {
       display: none;
     }
   }
