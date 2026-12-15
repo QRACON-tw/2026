@@ -1,6 +1,5 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import PageHead from '../components/PageHead.astro';
 import { buildBreadcrumbStructuredData } from '../utils/seo';
 
 const breadcrumbs = [
@@ -10,45 +9,132 @@ const breadcrumbs = [
 const siteUrl = Astro.site ?? new URL(Astro.url.origin);
 const structuredData = [buildBreadcrumbStructuredData(breadcrumbs, siteUrl)];
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const photos = Array.from({ length: 44 }, (_, i) => `p${String(i + 1).padStart(2, '0')}`);
+const pid = (n: number) => `p${String(n).padStart(2, '0')}`;
+
+// 閉幕影片（recap-720p.mp4）各段對應的議程與照片；t 為該段開始秒數。
+const chapters = [
+  { t: 0, title: '清晨，報到開始', who: '中央研究院南部院區', photos: [1, 31, 32] },
+  { t: 12, title: '開幕・總召集人致詞', who: '量子冒險啟程', photos: [2, 3, 4, 5] },
+  { t: 36, title: '開場嘉賓對談：量子計算如何影響我們的未來', who: '柯忠廷 博士 × 黃靜瑜 副教授', photos: [6] },
+  { t: 54, title: '邁向實用量子最佳化：從生活問題認識量子退火', who: '歐家和 教授', photos: [7, 8, 9] },
+  { t: 72, title: '超導量子電腦的進展與未來展望', who: '柯忠廷 博士', photos: [10, 11] },
+  { t: 84, title: '邁向高效能量子運算的挑戰與未來展望', who: '李泰岳 博士', photos: [12, 13] },
+  { t: 108, title: '講者訪談', who: '歐家和 教授', photos: [8, 9, 7] },
+  { t: 126, title: '量子錯誤更正', who: '郭吳高岳 教授', photos: [14, 15, 16] },
+  { t: 144, title: '工作坊、午餐與展區', who: 'NVIDIA 量子電腦工作坊・場外遊戲・海報展位', photos: [46, 29, 33, 30, 34, 35] },
+  { t: 174, title: '量子之旅：學習量子心路歷程', who: '向霖（Zack）', photos: [18] },
+  { t: 186, title: 'Amazon Braket 與 Microsoft Azure Quantum 雲端量子電腦', who: '黃亦得 博士', photos: [17] },
+  { t: 198, title: '量子軟體編譯與電子設計自動化', who: '江介宏 教授', photos: [21, 22, 23] },
+  { t: 210, title: '量子產業 ∕ 升學 現況與未來', who: '張仁瑀 創辦人', photos: [24, 25, 26] },
+  { t: 242, title: '量子雷達簡介', who: '黃琮暐 助理教授', photos: [27, 28] },
+  { t: 256, title: '閉幕、抽獎與大合照', who: '感謝每一位一起走完這趟冒險的人', photos: [36, 37, 38] },
+].map((c) => ({ ...c, photos: c.photos.map(pid) }));
+
+const PHOTO_COUNT = 950;
+const allPhotos = Array.from({ length: PHOTO_COUNT }, (_, i) => `a${String(i + 1).padStart(4, '0')}`);
+// 量子進程展共 18 頁：封面、篇章頁、15 張主題海報、結語
 const posters = Array.from({ length: 18 }, (_, i) => `poster-${String(i + 1).padStart(2, '0')}`);
+const stats = [
+  { label: '報名', n: 304, unit: '人' },
+  { label: '到場', n: 243, unit: '人' },
+  { label: '議程', n: 13, unit: '場' },
+  { label: '展出海報', n: 15, unit: '張' },
+];
+const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 ---
 
 <BaseLayout
   title="回顧"
-  description="QRACON 2026 年會回顧：閉幕影片、現場照片與量子進程展海報。"
+  description="QRACON 2026 年會回顧：從南港到臺南、閉幕影片、現場照片與量子進程展海報。"
   structuredData={structuredData}
 >
-  <PageHead
-    title="回顧"
-    lede="2026 年 12 月 13 日，在中央研究院南部院區，QRACON 2026 圓滿落幕。這裡整理了當天的影片、照片與展出的海報。"
-    breadcrumbs={breadcrumbs}
-  />
-
-  <div class="wrap recap">
-    <section aria-labelledby="recap-video">
-      <h2 id="recap-video" class="recap__title">閉幕影片</h2>
-      <video
-        class="recap__video"
-        controls
-        preload="none"
-        playsinline
-        poster={`${base}/recap/video/poster.jpg`}
-        src={`${base}/recap/video/recap-720p.mp4`}
-      >
-        你的瀏覽器不支援影片播放。
-      </video>
-    </section>
-
-    <section aria-labelledby="recap-photos">
-      <h2 id="recap-photos" class="recap__title">現場照片</h2>
-      <ul class="recap__grid recap__grid--photos">
+  <section class="hero" data-hero aria-labelledby="hero-title">
+    <img
+      class="hero__photo"
+      src={`${base}/recap/intro-2025.webp`}
+      alt="2025 年 QRACON 在中央研究院南港院區的會場"
+      fetchpriority="high"
+    />
+    <canvas class="hero__chaos" aria-hidden="true"></canvas>
+    <div class="hero__shade" aria-hidden="true"></div>
+    <div class="hero__copy">
+      <h1 id="hero-title" class="hero__title">QRACON 2026 回顧</h1>
+      <p class="hero__line hero__line--a">
+        <span class="hero__year">2025</span>去年，我們在<strong>中央研究院南港院區</strong>
+      </p>
+      <p class="hero__line hero__line--b">
+        <span class="hero__year">2026</span>今年，我們來到<strong>中央研究院南部院區・臺南</strong>
+      </p>
+      <dl class="hero__stats">
         {
-          photos.map((id, i) => (
+          stats.map((s) => (
+            <div>
+              <dd><span data-count={s.n}>{s.n}</span><small>{s.unit}</small></dd>
+              <dt>{s.label}</dt>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+    <a class="hero__scroll" href="#recap-video">往下，回到現場</a>
+  </section>
+
+  <section
+    class="film"
+    id="recap-video"
+    aria-labelledby="film-title"
+    data-film
+    data-base={base}
+    data-photos={JSON.stringify(chapters.map((c) => c.photos))}
+  >
+    <div class="film__head">
+      <h2 id="film-title" class="film__title">閉幕影片</h2>
+      <p>按下播放，一場一場回到現場。</p>
+    </div>
+
+    <div class="film__stage">
+      <div class="film__player">
+        <video
+          controls
+          preload="none"
+          playsinline
+          poster={`${base}/recap/video/poster.jpg`}
+          src={`${base}/recap/video/recap-720p.mp4`}
+          data-video
+        >
+          你的瀏覽器不支援影片播放。
+        </video>
+        <p class="film__now" aria-live="polite" data-now>
+          <span class="film__now-who" data-now-who>QRACON 2026</span>
+          <strong class="film__now-title" data-now-title>十三場議程、一整天的量子冒險</strong>
+        </p>
+      </div>
+      <div class="film__float" aria-hidden="true" data-float></div>
+    </div>
+
+    <ol class="film__chapters" data-chapters>
+      {
+        chapters.map((c) => (
+          <li>
+            <button type="button" data-t={c.t}>
+              <time>{fmt(c.t)}</time>
+              <span>{c.title}</span>
+              <small>{c.who}</small>
+            </button>
+          </li>
+        ))
+      }
+    </ol>
+
+    <details class="film__more">
+      <summary>看全部現場照片（{allPhotos.length} 張）</summary>
+      <ul class="film__grid">
+        {
+          allPhotos.map((id, i) => (
             <li>
-              <button type="button" data-open={`${base}/recap/photos/full/${id}.webp`} data-label={`現場照片 ${i + 1}`}>
+              <button type="button" data-open={`${base}/recap/all/full/${id}.webp`} data-label={`現場照片 ${i + 1}`}>
                 <img
-                  src={`${base}/recap/photos/thumb/${id}.webp`}
+                  src={`${base}/recap/all/thumb/${id}.webp`}
                   alt={`QRACON 2026 現場照片 ${i + 1}`}
                   loading="lazy"
                   decoding="async"
@@ -58,30 +144,44 @@ const posters = Array.from({ length: 18 }, (_, i) => `poster-${String(i + 1).pad
           ))
         }
       </ul>
-      <p class="recap__credit">照片：QRACON 2026 攝影組</p>
-    </section>
+      <p class="film__credit">照片：QRACON 2026 攝影組</p>
+    </details>
+  </section>
 
-    <section aria-labelledby="recap-posters">
-      <h2 id="recap-posters" class="recap__title">量子進程展</h2>
-      <p class="recap__note">從量子力學的誕生，一步步走向量子計算。點選海報可放大閱讀。</p>
-      <ul class="recap__grid recap__grid--posters">
-        {
-          posters.map((id, i) => (
-            <li>
-              <button type="button" data-open={`${base}/recap/posters/full/${id}.webp`} data-label={`量子進程展海報 第 ${i + 1} 張`}>
-                <img
-                  src={`${base}/recap/posters/thumb/${id}.webp`}
-                  alt={`量子進程展海報 第 ${i + 1} 張`}
-                  loading="lazy"
-                  decoding="async"
-                />
-              </button>
-            </li>
-          ))
-        }
-      </ul>
-    </section>
-  </div>
+  <section class="wall" aria-labelledby="wall-title">
+    <div class="wall__head">
+      <h2 id="wall-title" class="wall__title">那天的現場</h2>
+      <p>每次重新整理，都是一組不同的畫面。點選照片可放大。</p>
+    </div>
+    <div class="wall__window" data-wall data-count={PHOTO_COUNT} data-base={base}></div>
+  </section>
+
+  <section class="expo" aria-labelledby="expo-title" data-expo data-base={base}>
+    <div class="expo__head">
+      <h2 id="expo-title" class="expo__title">量子進程展</h2>
+      <p>從量子力學的誕生，一步步走向量子計算。共 {posters.length} 頁，左右切換翻閱。</p>
+    </div>
+    <div class="expo__viewer">
+      <button type="button" class="expo__nav expo__nav--prev" aria-label="上一頁" data-prev>‹</button>
+      <button type="button" class="expo__page" data-page aria-label="放大檢視這一頁">
+        <img alt="" data-page-img />
+      </button>
+      <button type="button" class="expo__nav expo__nav--next" aria-label="下一頁" data-next>›</button>
+    </div>
+    <p class="expo__count" aria-live="polite"><span data-cur>1</span> / {posters.length}</p>
+    <ol class="expo__strip" data-strip>
+      {
+        posters.map((id, i) => (
+          <li>
+            <button type="button" data-i={i} aria-label={`第 ${i + 1} 頁`}>
+              <img src={`${base}/recap/posters/thumb/${id}.webp`} alt="" loading="lazy" decoding="async" />
+            </button>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="expo__end">量子未來，由你探索。</p>
+  </section>
 
   <dialog class="recap-dialog" aria-label="放大檢視">
     <form method="dialog"><button class="recap-dialog__close" aria-label="關閉">關閉</button></form>
@@ -90,78 +190,889 @@ const posters = Array.from({ length: 18 }, (_, i) => `poster-${String(i + 1).pad
 </BaseLayout>
 
 <script>
-  const dialog = document.querySelector<HTMLDialogElement>('.recap-dialog');
-  const big = dialog?.querySelector('img');
-  document.querySelectorAll<HTMLButtonElement>('[data-open]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (!dialog || !big) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ───────── 開場：量子混亂 → 坍縮成照片 ───────── */
+  (() => {
+    const hero = document.querySelector<HTMLElement>('[data-hero]');
+    const canvas = hero?.querySelector<HTMLCanvasElement>('.hero__chaos');
+    if (!hero || !canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    const counters = Array.from(hero.querySelectorAll<HTMLElement>('[data-count]'));
+    const runCounters = () => {
+      counters.forEach((el) => {
+        const target = Number(el.dataset.count);
+        if (reduce) return void (el.textContent = String(target));
+        const t0 = performance.now();
+        const tick = (now: number) => {
+          const p = Math.min(1, (now - t0) / 1600);
+          el.textContent = String(Math.round(target * (1 - Math.pow(1 - p, 3))));
+          if (p < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+    };
+    counters.forEach((el) => (el.textContent = '0'));
+
+    let collapsed = false;
+    const collapse = () => {
+      if (collapsed) return;
+      collapsed = true;
+      hero.classList.add('is-collapsed');
+      window.setTimeout(() => {
+        hero.classList.add('is-stats');
+        runCounters();
+      }, reduce ? 0 : 3300);
+    };
+
+    if (reduce || !ctx) {
+      canvas.hidden = true;
+      collapse();
+      return;
+    }
+
+    let w = 0;
+    let h = 0;
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = hero.clientWidth;
+      h = hero.clientHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    const glyphs = ['|0⟩', '|1⟩', 'ψ', 'α|0⟩+β|1⟩', 'H', '⊕', '?', 'ħ', 'Σ', '∞', '|+⟩'];
+    const parts = Array.from({ length: 150 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      vx: (Math.random() - 0.5) * 0.004,
+      vy: (Math.random() - 0.5) * 0.004,
+      g: Math.random() < 0.2 ? glyphs[Math.floor(Math.random() * glyphs.length)] : '',
+      s: 10 + Math.random() * 22,
+    }));
+    const sources = [
+      { x: 0.35, y: 0.5 },
+      { x: 0.65, y: 0.5 },
+    ];
+    const CHAOS_MS = 2800;
+    const FADE_MS = 1300;
+    let start = 0;
+    let lastJump = 0;
+    let collapseAt = 0;
+    let raf = 0;
+
+    const frame = (now: number) => {
+      if (!start) start = now;
+      if (!collapseAt && now - start > CHAOS_MS) {
+        collapseAt = now;
+        collapse();
+      }
+      const k = collapseAt ? Math.max(0, 1 - (now - collapseAt) / FADE_MS) : 1; // 混亂強度
+      if (collapseAt && k <= 0) {
+        canvas.hidden = true;
+        window.removeEventListener('resize', resize);
+        return;
+      }
+
+      ctx.fillStyle = `rgba(0,0,0,${collapseAt ? 0.18 : 0.3})`;
+      ctx.fillRect(0, 0, w, h);
+
+      // 兩個波源隨機跳動，干涉環忽明忽暗
+      if (now - lastJump > 110 + Math.random() * 120) {
+        lastJump = now;
+        sources.forEach((s) => {
+          s.x = 0.2 + Math.random() * 0.6;
+          s.y = 0.2 + Math.random() * 0.6;
+        });
+      }
+      const phase = (now / 14) % 26;
+      ctx.lineWidth = 1;
+      sources.forEach((s, si) => {
+        for (let r = phase; r < Math.max(w, h) * 0.9; r += 26) {
+          ctx.strokeStyle = `rgba(255,255,255,${(0.05 + Math.random() * 0.07) * k})`;
+          ctx.beginPath();
+          ctx.arc(s.x * w + si, s.y * h, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      });
+
+      // 粒子與符號亂飄
+      parts.forEach((p) => {
+        p.x += p.vx * (1 + Math.random() * 2);
+        p.y += p.vy * (1 + Math.random() * 2);
+        if (p.x < 0 || p.x > 1) p.vx *= -1;
+        if (p.y < 0 || p.y > 1) p.vy *= -1;
+        const a = (0.25 + Math.random() * 0.7) * k;
+        if (p.g) {
+          ctx.font = `${p.s}px "Noto Sans TC", monospace`;
+          ctx.fillStyle = `rgba(255,255,255,${a})`;
+          ctx.fillText(p.g, p.x * w, p.y * h);
+        } else {
+          ctx.fillStyle = `rgba(255,255,255,${a})`;
+          ctx.fillRect(p.x * w, p.y * h, 2, 2);
+        }
+      });
+
+      // 偶爾橫向錯位的故障切片
+      if (Math.random() < 0.35 * k) {
+        const y = Math.random() * h;
+        const sh = 6 + Math.random() * 60;
+        const off = (Math.random() - 0.5) * 80 * k;
+        ctx.drawImage(canvas, 0, y * (canvas.height / h), canvas.width, sh * (canvas.height / h), off, y, w, sh);
+      }
+
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+
+    // 使用者一動就提早坍縮，不必乾等
+    const skip = () => {
+      if (!collapseAt) start = performance.now() - CHAOS_MS - 1;
+    };
+    ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((ev) =>
+      window.addEventListener(ev, skip, { once: true, passive: true }),
+    );
+    window.addEventListener('pagehide', () => cancelAnimationFrame(raf));
+  })();
+
+  /* ───────── 影片：依進度介紹議程、浮出照片 ───────── */
+  (() => {
+    const film = document.querySelector<HTMLElement>('[data-film]');
+    const video = film?.querySelector<HTMLVideoElement>('[data-video]');
+    const float = film?.querySelector<HTMLElement>('[data-float]');
+    if (!film || !video || !float) return;
+
+    const base = film.dataset.base ?? '';
+    const buttons = Array.from(film.querySelectorAll<HTMLButtonElement>('[data-chapters] button'));
+    const chapters = buttons.map((b) => ({ t: Number(b.dataset.t) }));
+    const photoMap: string[][] = JSON.parse(film.dataset.photos ?? '[]');
+
+    const nowWho = film.querySelector<HTMLElement>('[data-now-who]');
+    const nowTitle = film.querySelector<HTMLElement>('[data-now-title]');
+    const now = film.querySelector<HTMLElement>('[data-now]');
+
+    let current = -1;
+    let cursor = 0;
+    let side = 0;
+
+    const indexAt = (sec: number) => {
+      let i = 0;
+      chapters.forEach((c, n) => {
+        if (sec >= c.t) i = n;
+      });
+      return i;
+    };
+
+    const spawn = () => {
+      if (reduce || video.paused || current < 0) return;
+      const pool = photoMap[current] ?? [];
+      if (!pool.length || float.childElementCount >= 6) return;
+      const id = pool[cursor++ % pool.length];
+      const img = document.createElement('img');
+      img.className = 'float-photo';
+      img.alt = '';
+      img.src = `${base}/recap/photos/thumb/${id}.webp`;
+      const narrow = window.matchMedia('(max-width: 799px)').matches;
+      side = (side + 1) % 2;
+      const left = narrow ? 2 + Math.random() * 48 : side ? 72 + Math.random() * 12 : Math.random() * 12;
+      img.style.left = `${left}%`;
+      img.style.setProperty('--r', `${(Math.random() - 0.5) * 12}deg`);
+      img.style.setProperty('--travel', `${float.clientHeight + 260}px`);
+      img.style.animationDuration = `${9 + Math.random() * 4}s`;
+      img.addEventListener('animationend', () => img.remove());
+      float.appendChild(img);
+    };
+
+    const setChapter = (i: number) => {
+      if (i === current) return;
+      current = i;
+      cursor = 0;
+      buttons.forEach((b, n) => b.classList.toggle('is-active', n === i));
+      const b = buttons[i];
+      if (nowWho && nowTitle && now) {
+        now.classList.remove('is-in');
+        void now.offsetWidth;
+        nowWho.textContent = b.querySelector('small')?.textContent ?? '';
+        nowTitle.textContent = b.querySelector('span')?.textContent ?? '';
+        now.classList.add('is-in');
+      }
+      float.replaceChildren();
+      spawn();
+      window.setTimeout(spawn, 1200);
+    };
+
+    video.addEventListener('timeupdate', () => setChapter(indexAt(video.currentTime)));
+    video.addEventListener('play', () => {
+      float.classList.remove('is-paused');
+      setChapter(indexAt(video.currentTime));
+      spawn();
+    });
+    video.addEventListener('pause', () => float.classList.add('is-paused'));
+    window.setInterval(spawn, 2600);
+
+    buttons.forEach((b) =>
+      b.addEventListener('click', () => {
+        video.currentTime = Number(b.dataset.t) + 0.05;
+        void video.play();
+        video.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+      }),
+    );
+  })();
+
+  /* ───────── 照片：由下往上的跑馬燈 ───────── */
+  (() => {
+    const wall = document.querySelector<HTMLElement>('[data-wall]');
+    if (!wall) return;
+    const total = Number(wall.dataset.count);
+    const base = wall.dataset.base ?? '';
+    const SAMPLE = 60;
+
+    const shuffle = <T,>(a: T[]) => {
+      const r = [...a];
+      for (let i = r.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [r[i], r[j]] = [r[j], r[i]];
+      }
+      return r;
+    };
+    const colCount = () => (window.innerWidth < 600 ? 2 : window.innerWidth < 1000 ? 3 : 5);
+    const pool = shuffle(Array.from({ length: total }, (_, i) => `a${String(i + 1).padStart(4, '0')}`)).slice(0, SAMPLE);
+
+    const render = () => {
+      const n = colCount();
+      const cols: string[][] = Array.from({ length: n }, () => []);
+      pool.forEach((id, i) => cols[i % n].push(id));
+      wall.replaceChildren();
+      cols.forEach((list, ci) => {
+        const ul = document.createElement('ul');
+        ul.className = 'wall__col';
+        ul.style.setProperty('--dur', `${70 + Math.random() * 50}s`);
+        ul.style.setProperty('--delay', `-${Math.random() * 60}s`);
+        ul.style.marginTop = `${(ci % 2) * 3}rem`;
+        // 同一欄放兩輪，第二輪給捲動無縫銜接用
+        [...list, ...list].forEach((id, k) => {
+          const li = document.createElement('li');
+          const dup = k >= list.length;
+          if (dup) {
+            li.className = 'is-dup';
+            li.setAttribute('aria-hidden', 'true');
+          }
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.open = `${base}/recap/all/full/${id}.webp`;
+          btn.dataset.label = '現場照片';
+          if (dup) btn.tabIndex = -1;
+          const img = document.createElement('img');
+          img.src = `${base}/recap/all/thumb/${id}.webp`;
+          img.alt = dup ? '' : '現場照片';
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          btn.appendChild(img);
+          li.appendChild(btn);
+          ul.appendChild(li);
+        });
+        wall.appendChild(ul);
+      });
+    };
+    render();
+    let cols = colCount();
+    window.addEventListener('resize', () => {
+      if (colCount() !== cols) {
+        cols = colCount();
+        render();
+      }
+    });
+  })();
+
+  /* ───────── 海報：翻頁展 ───────── */
+  (() => {
+    const expo = document.querySelector<HTMLElement>('[data-expo]');
+    const img = expo?.querySelector<HTMLImageElement>('[data-page-img]');
+    const pageBtn = expo?.querySelector<HTMLButtonElement>('[data-page]');
+    const cur = expo?.querySelector<HTMLElement>('[data-cur]');
+    if (!expo || !img || !pageBtn || !cur) return;
+    const base = expo.dataset.base ?? '';
+    const thumbs = Array.from(expo.querySelectorAll<HTMLButtonElement>('[data-strip] button'));
+    const total = thumbs.length;
+    const src = (i: number) => `${base}/recap/posters/full/poster-${String(i + 1).padStart(2, '0')}.webp`;
+    let i = 0;
+
+    const go = (n: number) => {
+      i = (n + total) % total;
+      img.classList.remove('is-in');
+      img.src = src(i);
+      img.alt = `量子進程展 第 ${i + 1} 頁`;
+      pageBtn.dataset.open = src(i);
+      pageBtn.dataset.label = img.alt;
+      cur.textContent = String(i + 1);
+      thumbs.forEach((b, k) => b.classList.toggle('is-active', k === i));
+      const strip = thumbs[i].closest('ol');
+      if (strip) strip.scrollTo({ left: thumbs[i].offsetLeft - (strip.clientWidth - thumbs[i].clientWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
+      new Image().src = src((i + 1) % total);
+    };
+    img.addEventListener('load', () => img.classList.add('is-in'));
+    expo.querySelector('[data-prev]')?.addEventListener('click', () => go(i - 1));
+    expo.querySelector('[data-next]')?.addEventListener('click', () => go(i + 1));
+    thumbs.forEach((b, k) => b.addEventListener('click', () => go(k)));
+    expo.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') go(i - 1);
+      if (e.key === 'ArrowRight') go(i + 1);
+    });
+    let x0 = 0;
+    pageBtn.addEventListener('touchstart', (e) => (x0 = e.touches[0].clientX), { passive: true });
+    pageBtn.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1));
+    });
+    go(0);
+  })();
+
+  /* ───────── 放大檢視 ───────── */
+  (() => {
+    const dialog = document.querySelector<HTMLDialogElement>('.recap-dialog');
+    const big = dialog?.querySelector('img');
+    document.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-open]');
+      if (!btn || !dialog || !big) return;
       big.src = btn.dataset.open ?? '';
       big.alt = btn.dataset.label ?? '';
       dialog.showModal();
     });
-  });
-  dialog?.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close();
-  });
-  dialog?.addEventListener('close', () => {
-    if (big) big.removeAttribute('src');
-  });
+    dialog?.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog?.addEventListener('close', () => {
+      if (big) big.removeAttribute('src');
+    });
+  })();
 </script>
 
 <style>
-  .recap {
+  /* ───────── 開場 ───────── */
+  .hero {
+    position: relative;
+    isolation: isolate;
+    min-height: calc(100svh - 4.5rem);
     display: grid;
-    gap: var(--space-8);
-    padding-bottom: var(--space-9, 6rem);
+    align-content: end;
+    background: #000;
+    color: var(--color-white);
+    overflow: hidden;
   }
-  .recap__title {
-    font-family: var(--font-sign);
-    font-weight: var(--weight-sign-heavy);
-    font-size: var(--text-2xl);
-    margin: 0 0 var(--space-4);
-  }
-  .recap__note,
-  .recap__credit {
-    color: var(--color-ink-soft);
-    font-size: var(--text-sm);
-    margin: 0 0 var(--space-4);
-  }
-  .recap__video {
+  .hero__photo,
+  .hero__chaos,
+  .hero__shade {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    aspect-ratio: 16 / 9;
-    background: var(--color-ink);
-    display: block;
+    height: 100%;
   }
-  .recap__grid {
-    list-style: none;
-    margin: 0 0 var(--space-3);
-    padding: 0;
+  .hero__photo {
+    object-fit: cover;
+    z-index: -3;
+  }
+  .hero__chaos {
+    z-index: -2;
+    transition: opacity 1.4s ease 0.2s;
+  }
+  .hero__shade {
+    z-index: -1;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.88) 8%, rgb(0 0 0 / 0.45) 45%, rgb(0 0 0 / 0.1) 75%);
+  }
+  .hero__copy {
+    padding: var(--space-8) var(--space-5) var(--space-9, 6rem);
+    max-width: 78rem;
+    width: 100%;
+    margin: 0 auto;
     display: grid;
     gap: var(--space-3);
   }
-  .recap__grid--photos {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  .hero__title {
+    margin: 0 0 var(--space-3);
+    font-family: var(--font-sign);
+    font-weight: var(--weight-sign-heavy);
+    font-size: var(--text-display);
+    line-height: 1;
+    letter-spacing: 0.01em;
   }
-  .recap__grid--posters {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  .hero__line {
+    margin: 0;
+    font-size: var(--text-xl);
+    line-height: 1.5;
   }
-  .recap__grid button {
+  .hero__line strong {
+    font-weight: var(--weight-bold);
+  }
+  .hero__year {
+    display: inline-block;
+    margin-right: var(--space-3);
+    padding: 0 var(--space-2);
+    border: 1px solid currentColor;
+    font-family: var(--font-sign);
+    font-weight: var(--weight-sign-heavy);
+    letter-spacing: 0.06em;
+  }
+  .hero__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-7);
+    margin: var(--space-5) 0 0;
+    padding-top: var(--space-4);
+    border-top: 1px solid rgb(255 255 255 / 0.4);
+  }
+  .hero__stats div {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .hero__stats dd {
+    margin: 0;
+    font-family: var(--font-sign);
+    font-weight: var(--weight-sign-heavy);
+    font-size: var(--text-3xl);
+    line-height: 1;
+  }
+  .hero__stats small {
+    margin-left: 0.2em;
+    font-size: var(--text-base);
+    font-weight: var(--weight-bold);
+  }
+  .hero__stats dt {
+    font-size: var(--text-sm);
+    letter-spacing: 0.12em;
+    color: rgb(255 255 255 / 0.8);
+  }
+  .hero__scroll {
+    position: absolute;
+    right: var(--space-5);
+    bottom: var(--space-5);
+    color: var(--color-white);
+    font-size: var(--text-sm);
+    letter-spacing: 0.1em;
+  }
+
+  /* JS 開啟時才有進場動畫；沒有 JS 就直接看到全部 */
+  :global(.js) .hero__photo {
+    opacity: 0;
+    filter: blur(34px) grayscale(1) contrast(1.6);
+    transform: scale(1.12);
+  }
+  :global(.js) .hero__title,
+  :global(.js) .hero__line,
+  :global(.js) .hero__stats,
+  :global(.js) .hero__scroll,
+  :global(.js) .hero__shade {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  :global(.js) .hero.is-collapsed .hero__photo {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    transition:
+      opacity 1.8s ease,
+      filter 2.4s ease,
+      transform 3s ease;
+  }
+  :global(.js) .hero.is-collapsed .hero__chaos {
+    opacity: 0;
+  }
+  :global(.js) .hero.is-collapsed .hero__shade,
+  :global(.js) .hero.is-collapsed .hero__title,
+  :global(.js) .hero.is-collapsed .hero__line,
+  :global(.js) .hero.is-stats .hero__stats,
+  :global(.js) .hero.is-stats .hero__scroll {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 1.1s ease,
+      transform 1.1s ease;
+  }
+  :global(.js) .hero.is-collapsed .hero__title {
+    transition-delay: 0.9s;
+  }
+  :global(.js) .hero.is-collapsed .hero__line--a {
+    transition-delay: 1.4s;
+  }
+  :global(.js) .hero.is-collapsed .hero__line--b {
+    transition-delay: 2.5s;
+  }
+
+  /* ───────── 影片 ───────── */
+  .film {
+    background: var(--color-ink);
+    color: var(--color-white);
+    padding: var(--space-9, 6rem) 0 var(--space-8);
+  }
+  .film__head,
+  .film__chapters,
+  .film__more {
+    width: min(100% - 2.5rem, 78rem);
+    margin-inline: auto;
+  }
+  .film__head {
+    margin-bottom: var(--space-6);
+  }
+  .film__title,
+  .wall__title {
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-sign);
+    font-weight: var(--weight-sign-heavy);
+    font-size: var(--text-3xl);
+    line-height: 1.05;
+  }
+  .film__head p,
+  .wall__head p {
+    margin: 0;
+    color: rgb(255 255 255 / 0.75);
+  }
+  .film__stage {
+    position: relative;
+    overflow: hidden;
+    min-height: 32rem;
+    padding: var(--space-6) 0;
+    display: grid;
+    align-items: center;
+  }
+  .film__player {
+    position: relative;
+    z-index: 2;
+    width: min(56%, 62rem);
+    margin-inline: auto;
+  }
+  .film__player video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.6);
+  }
+  .film__now {
+    display: grid;
+    gap: 0.15rem;
+    margin: var(--space-4) 0 0;
+    min-height: 4.2rem;
+  }
+  .film__now-who {
+    color: rgb(255 255 255 / 0.7);
+    font-size: var(--text-sm);
+    letter-spacing: 0.08em;
+  }
+  .film__now-title {
+    font-size: var(--text-xl);
+    line-height: 1.35;
+  }
+  .film__now.is-in {
+    animation: now-in 0.7s ease both;
+  }
+  @keyframes now-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+
+  .film__float {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .film__float :global(.float-photo) {
+    position: absolute;
+    top: 100%;
+    width: clamp(8rem, 16vw, 15rem);
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    border: 0.4rem solid var(--color-white);
+    box-shadow: 0 0.8rem 2rem rgb(0 0 0 / 0.55);
+    opacity: 0;
+    animation: rise linear forwards;
+  }
+  .film__float.is-paused :global(.float-photo) {
+    animation-play-state: paused;
+  }
+  @keyframes rise {
+    0% {
+      opacity: 0;
+      transform: translateY(0) rotate(var(--r));
+    }
+    10% {
+      opacity: 1;
+    }
+    85% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(calc(var(--travel) * -1)) rotate(var(--r));
+    }
+  }
+
+  .film__chapters {
+    list-style: none;
+    padding: 0;
+    margin-top: var(--space-5);
+    margin-bottom: var(--space-6);
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    gap: var(--space-2);
+  }
+  .film__chapters button {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.1rem var(--space-3);
+    width: 100%;
+    height: 100%;
+    padding: var(--space-3);
+    text-align: left;
+    color: inherit;
+    font: inherit;
+    background: transparent;
+    border: 1px solid rgb(255 255 255 / 0.25);
+    cursor: pointer;
+  }
+  .film__chapters time {
+    grid-row: span 2;
+    font-family: var(--font-sign);
+    font-weight: var(--weight-sign-heavy);
+    font-size: var(--text-lg);
+    color: rgb(255 255 255 / 0.65);
+  }
+  .film__chapters span {
+    font-weight: var(--weight-bold);
+    font-size: var(--text-sm);
+    line-height: 1.4;
+  }
+  .film__chapters small {
+    font-size: var(--text-xs);
+    color: rgb(255 255 255 / 0.65);
+  }
+  .film__chapters button:hover,
+  .film__chapters button.is-active {
+    background: var(--color-white);
+    color: var(--color-ink);
+  }
+  .film__chapters button:hover time,
+  .film__chapters button.is-active time,
+  .film__chapters button:hover small,
+  .film__chapters button.is-active small {
+    color: var(--color-ink-soft);
+  }
+
+  .film__more summary {
+    cursor: pointer;
+    font-weight: var(--weight-bold);
+    padding: var(--space-3) 0;
+  }
+  .film__grid {
+    list-style: none;
+    margin: var(--space-4) 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-2);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  }
+  .film__grid button {
     display: block;
     width: 100%;
     padding: 0;
-    border: 1px solid var(--color-rule-fine);
-    background: var(--color-white);
+    border: 0;
+    background: #111;
     cursor: zoom-in;
   }
-  .recap__grid img {
+  .film__grid img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+  .film__credit {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: rgb(255 255 255 / 0.65);
+  }
+
+  /* ───────── 海報跑馬燈 ───────── */
+  .wall {
+    background: var(--color-ink);
+    color: var(--color-white);
+    padding: var(--space-6) 0 var(--space-9, 6rem);
+    border-top: 1px solid rgb(255 255 255 / 0.2);
+  }
+  .wall__head {
+    width: min(100% - 2.5rem, 78rem);
+    margin: 0 auto var(--space-5);
+  }
+  .wall__window {
+    position: relative;
+    height: min(92svh, 60rem);
+    overflow: hidden;
+    display: flex;
+    gap: var(--space-3);
+    justify-content: center;
+    padding-inline: var(--space-3);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+  }
+  .wall__window :global(.wall__col) {
+    flex: 1 1 0;
+    max-width: 20rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    animation: wall-up var(--dur, 55s) linear var(--delay, 0s) infinite;
+  }
+  .wall__window:hover :global(.wall__col) {
+    animation-play-state: paused;
+  }
+  @keyframes wall-up {
+    to {
+      transform: translateY(calc(-50% - var(--space-3) / 2));
+    }
+  }
+  .wall__window :global(.wall__col button) {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: #111;
+    cursor: zoom-in;
+  }
+  .wall__window :global(.wall__col img) {
     display: block;
     width: 100%;
     height: auto;
   }
-  .recap__grid--photos img {
-    aspect-ratio: 3 / 2;
-    object-fit: cover;
+  .expo {
+    background: var(--color-ink);
+    color: var(--color-white);
+    padding: var(--space-8) 0 var(--space-9, 6rem);
+    border-top: 1px solid rgb(255 255 255 / 0.2);
   }
+  .expo__head,
+  .expo__strip {
+    width: min(100% - 2.5rem, 78rem);
+    margin-inline: auto;
+  }
+  .expo__head {
+    margin-bottom: var(--space-5);
+  }
+  .expo__title {
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-sign);
+    font-weight: var(--weight-sign-heavy);
+    font-size: var(--text-3xl);
+    line-height: 1.05;
+  }
+  .expo__head p {
+    margin: 0;
+    color: rgb(255 255 255 / 0.75);
+  }
+  .expo__viewer {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr) 3.5rem;
+    align-items: center;
+    gap: var(--space-3);
+    width: min(100% - 1rem, 78rem);
+    margin: 0 auto;
+  }
+  .expo__page {
+    display: grid;
+    place-items: center;
+    height: min(86svh, 56rem);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: zoom-in;
+  }
+  .expo__page img {
+    display: block;
+    max-width: 100%;
+    max-height: min(86svh, 56rem);
+    width: auto;
+    height: auto;
+    background: #fff;
+    box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.6);
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  .expo__page img.is-in {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.45s ease,
+      transform 0.45s ease;
+  }
+  .expo__nav {
+    height: 4rem;
+    border: 1px solid rgb(255 255 255 / 0.4);
+    background: transparent;
+    color: inherit;
+    font-size: 2.2rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .expo__nav:hover {
+    background: var(--color-white);
+    color: var(--color-ink);
+  }
+  .expo__count {
+    margin: var(--space-3) 0;
+    text-align: center;
+    font-family: var(--font-sign);
+    font-weight: var(--weight-sign-heavy);
+    font-size: var(--text-lg);
+    letter-spacing: 0.12em;
+  }
+  .expo__strip {
+    position: relative;
+    list-style: none;
+    padding: 0 0 var(--space-2);
+    display: flex;
+    gap: var(--space-2);
+    overflow-x: auto;
+  }
+  .expo__strip button {
+    display: block;
+    width: 4.5rem;
+    padding: 0;
+    border: 2px solid transparent;
+    background: #111;
+    opacity: 0.55;
+    cursor: pointer;
+  }
+  .expo__strip button.is-active {
+    border-color: var(--color-white);
+    opacity: 1;
+  }
+  .expo__strip img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .expo__end {
+    margin: var(--space-7) 0 0;
+    text-align: center;
+    font-family: var(--font-sign);
+    font-weight: var(--weight-sign-heavy);
+    font-size: var(--text-2xl);
+    letter-spacing: 0.08em;
+  }
+  @media (max-width: 599px) {
+    .expo__viewer {
+      grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem;
+      gap: var(--space-1);
+    }
+  }
+
+  /* ───────── 放大檢視 ───────── */
   .recap-dialog {
     margin: auto;
     width: fit-content;
@@ -191,5 +1102,51 @@ const posters = Array.from({ length: 18 }, (_, i) => `poster-${String(i + 1).pad
     border: 1px solid var(--color-ink);
     cursor: pointer;
     z-index: 1;
+  }
+
+  @media (max-width: 799px) {
+    .film__stage {
+      display: block;
+      min-height: 0;
+      padding: var(--space-4) 0 0;
+    }
+    .film__player {
+      width: min(100% - 2.5rem, 40rem);
+    }
+    .film__float {
+      position: relative;
+      inset: auto;
+      height: 22rem;
+      margin-top: var(--space-4);
+    }
+    .film__float :global(.float-photo) {
+      width: 46vw;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wall__window {
+      display: block;
+      height: auto;
+      overflow: visible;
+      -webkit-mask-image: none;
+      mask-image: none;
+      columns: 2 10rem;
+      column-gap: var(--space-3);
+    }
+    .wall__window :global(.wall__col) {
+      display: contents;
+      animation: none;
+    }
+    .wall__window :global(li) {
+      break-inside: avoid;
+      margin-bottom: var(--space-3);
+    }
+    .wall__window :global(.is-dup) {
+      display: none;
+    }
+    .film__float {
+      display: none;
+    }
   }
 </style>
