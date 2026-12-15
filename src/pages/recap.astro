@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { buildBreadcrumbStructuredData } from '../utils/seo';
 import photoIndex from '../data/recap-photos.json';
 import catNames from '../data/recap-cats.json';
+import photoDims from '../data/recap-dims.json';
 
 const breadcrumbs = [
   { label: '首頁', href: '/' },
@@ -165,11 +166,21 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     aria-label="那天的現場"
     data-pin="photos"
     data-base={base}
-    data-fall={JSON.stringify({ groups: fallGroups, extra: fallExtra })}
+    data-fall={JSON.stringify({ groups: fallGroups, extra: fallExtra, dims: photoDims })}
   >
     <div class="pin__stage">
       <div class="pin__cols" data-cols></div>
       <div class="pin__shade" aria-hidden="true"></div>
+      <div class="pin__guide pin__guide--in is-on" data-guide-in aria-hidden="true">
+        <i></i>
+        <strong>那天的現場</strong>
+        <span>一張一張，往上翻　↓</span>
+      </div>
+      <div class="pin__guide pin__guide--out" data-guide-out aria-hidden="true">
+        <i></i>
+        <strong>{PHOTO_COUNT} 張，記下了這一天</strong>
+        <span>接著，走進量子進程展　↓</span>
+      </div>
       <p class="pin__caption" aria-live="polite" data-caption>
         <span data-caption-who>那天的現場　·　{PHOTO_COUNT} 張</span>
         <strong data-caption-title>從清晨到閉幕，一路往下</strong>
@@ -192,7 +203,11 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
         <span>量子進程展</span>
         <strong>一步步走向量子的計算</strong>
       </p>
-      <p class="pin__finale" data-pin-finale>量子的未來，由你來掌握</p>
+      <div class="pin__finale" data-pin-finale>
+        <i></i>
+        <strong>量子的未來，由你來掌握</strong>
+        <span>下一屆，換你來　↓</span>
+      </div>
     </div>
   </section>
 
@@ -213,6 +228,8 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
       }
     </div>
   </section>
+
+  <p class="auto-hint" data-auto-hint aria-hidden="true">自動播放中　·　點一下或捲動即可手動</p>
 
   <dialog class="recap-dialog" aria-label="放大檢視">
     <form method="dialog"><button class="recap-dialog__close" aria-label="關閉">關閉</button></form>
@@ -510,15 +527,8 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
           video.play().catch(() => {});
         }
       }
-      if (s === 'end') {
-        clearFx();
-        // 影片放完，自然帶往照片瀑布；觀眾自己動過就不干涉
-        if (!reduce) {
-          autoTimer = window.setTimeout(() => {
-            if (window.scrollY < 40) document.getElementById('fall')?.scrollIntoView({ behavior: 'smooth' });
-          }, 3500);
-        }
-      }
+      if (s === 'end') clearFx();
+      window.dispatchEvent(new CustomEvent('recap:state', { detail: s }));
       syncSound();
     };
 
@@ -619,16 +629,18 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
       if (!holder || !stage) return;
       const base = pin.dataset.base ?? '';
       const raw = JSON.parse(pin.dataset.fall ?? '[]');
-      const photoData: { groups: Item[]; extra: string[] } = poster ? { groups: [], extra: [] } : raw;
+      const photoData: { groups: Item[]; extra: string[]; dims: number[] } = poster ? { groups: [], extra: [], dims: [] } : raw;
+      const ratioOf = (id: string) => photoData.dims[Number(id.slice(1)) - 1] || 0.667;
 
       // 照片：依場次排成時間順序；海報：隨機順序
-      let items: { src: string; full: string; ci: number }[];
+      let items: { src: string; full: string; ci: number; r: number }[];
       const groups: Item[] = photoData.groups;
       if (poster) {
         items = shuffle(raw as string[]).map((id) => ({
           src: `${base}/recap/posters/thumb/${id}.webp`,
           full: `${base}/recap/posters/full/${id}.webp`,
           ci: 0,
+          r: 2575 / 1822,
         }));
       } else {
         items = groups.flatMap((g, ci) =>
@@ -636,6 +648,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
             src: `${base}/recap/all/thumb/${id}.webp`,
             full: `${base}/recap/all/full/${id}.webp`,
             ci,
+            r: ratioOf(id),
           })),
         );
         // 展區照片不單獨成組，平均穿插在前 45% 的段落裡（不參與標題判斷）
@@ -646,6 +659,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
             src: `${base}/recap/all/thumb/${id}.webp`,
             full: `${base}/recap/all/full/${id}.webp`,
             ci: -1,
+            r: ratioOf(id),
           });
         });
       }
@@ -655,8 +669,10 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
       const capTitle = pin.querySelector<HTMLElement>('[data-caption-title]');
       const finale = pin.querySelector<HTMLElement>('[data-pin-finale]');
       const topCap = pin.querySelector<HTMLElement>('[data-caption-top]');
+      const guideIn = pin.querySelector<HTMLElement>('[data-guide-in]');
+      const guideOut = pin.querySelector<HTMLElement>('[data-guide-out]');
 
-      let cols: { el: HTMLElement; start: number; travel: number; step: number; itemH: number; cis: number[]; x: number }[] = [];
+      let cols: { el: HTMLElement; start: number; travel: number; tops: number[]; hs: number[]; cis: number[]; x: number }[] = [];
       let H = 0;
       let lastCi = -1;
       const PHOTO_TOTAL = items.length;
@@ -683,6 +699,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
             const img = document.createElement('img');
             img.src = it.src;
             img.alt = poster ? '量子進程展海報' : '現場照片';
+            img.style.aspectRatio = `1 / ${it.r}`; // 依原始比例，直式照片維持直式
             img.loading = 'lazy';
             img.decoding = 'async';
             btn.appendChild(img);
@@ -690,13 +707,18 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
             ul.appendChild(li);
           });
           holder.appendChild(ul);
-          const itemH = colW * (poster ? 2575 / 1822 : 2 / 3);
-          const h = list.length * (itemH + gap);
+          const hs = list.map((it) => colW * it.r);
+          const tops: number[] = [];
+          let h = 0;
+          hs.forEach((v) => {
+            tops.push(h);
+            h += v + gap;
+          });
           // 各欄進場時間錯開；海報再多留一段空檔，讓標題先獨自出現
           const lead = H * ((poster ? 1.55 : 1) + [0, 0.22, 0.5, 0.12, 0.36, 0.06][ci % 6]);
           // 離場也錯開：x 是提早走完的比例，和進場的 lead 一樣各欄不同
           const x = (poster ? [0.05, 0, 0.07, 0.03] : [0.07, 0.01, 0.05, 0.08, 0.02, 0.06, 0, 0.04])[ci % (poster ? 4 : 8)];
-          cols.push({ el: ul, start: lead, travel: h + lead, step: itemH + gap, itemH, cis: list.map((it) => it.ci), x });
+          cols.push({ el: ul, start: lead, travel: h + lead, tops, hs, cis: list.map((it) => it.ci), x });
         });
         const maxTravel = Math.max(...cols.map((c) => c.travel));
         // 捲動距離 = 視窗高 + 內容行程的 0.8，讓捲動比內容移動稍慢，畫面不趕
@@ -721,10 +743,9 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
           const count = new Map<number, number>();
           cols.forEach((c) => {
             const tr = c.start - Math.min(1, p / (1 - c.x)) * c.travel;
-            const j0 = Math.max(0, Math.floor((lo - tr - c.itemH) / c.step));
-            const j1 = Math.min(c.cis.length - 1, Math.ceil((hi - tr) / c.step));
-            for (let j = j0; j <= j1; j++) {
-              const y = tr + j * c.step + c.itemH / 2;
+            for (let j = 0; j < c.cis.length; j++) {
+              const y = tr + c.tops[j] + c.hs[j] / 2;
+              if (y > hi) break;
               const ci = c.cis[j];
               if (ci >= 0 && y >= lo && y <= hi) count.set(ci, (count.get(ci) ?? 0) + 1);
             }
@@ -745,6 +766,10 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
             capTitle.textContent = groups[best].title ?? '';
             cap.classList.add('is-in');
           }
+        }
+        if (!poster) {
+          guideIn?.classList.toggle('is-on', p < 0.04);
+          guideOut?.classList.toggle('is-on', p > 0.86);
         }
         if (poster) {
           finale?.classList.toggle('is-on', p > 0.9);
@@ -795,6 +820,177 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     dialog?.addEventListener('close', () => {
       if (big) big.removeAttribute('src');
     });
+  })();
+
+  /* ───────── 背景音樂（WebAudio 即時合成）與閒置自動播放 ───────── */
+  (() => {
+    const stageEl = document.querySelector<HTMLElement>('[data-stage]');
+    const vid = document.querySelector<HTMLVideoElement>('[data-video]');
+    if (!stageEl || !vid) return;
+    const sec = (id: string) => document.getElementById(id);
+
+    /* 音樂：依區塊切換音色層；影片播放時停下，影片有自己的聲音 */
+    type Scene = 'top' | 'fall' | 'posters' | 'join';
+    const SCENES: Record<Scene, { notes: number[]; pluck: number[]; gap: number; bright: number }> = {
+      top: { notes: [110, 164.81, 220, 261.63], pluck: [], gap: 0, bright: 700 },
+      fall: { notes: [87.31, 130.81, 220, 329.63], pluck: [523.25, 587.33, 659.25, 783.99, 880], gap: 1700, bright: 1300 },
+      posters: { notes: [73.42, 110, 146.83, 220, 369.99], pluck: [587.33, 739.99, 880, 1174.66], gap: 2600, bright: 1700 },
+      join: { notes: [65.41, 98, 130.81, 196, 329.63], pluck: [659.25, 783.99, 987.77, 1318.51], gap: 2100, bright: 2200 },
+    };
+    let ctx: AudioContext | null = null;
+    let master: GainNode;
+    const layers = {} as Record<Scene, GainNode>;
+    let scene: Scene = 'top';
+    let pluckTimer = 0;
+    const MASTER = 0.2;
+
+    const pluck = (f: number, to: AudioNode) => {
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.16, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 3.2);
+      o.connect(g).connect(to);
+      o.start(t);
+      o.stop(t + 3.3);
+    };
+
+    const build = () => {
+      ctx = new AudioContext();
+      master = ctx.createGain();
+      master.gain.value = 0;
+      master.connect(ctx.destination);
+      (Object.keys(SCENES) as Scene[]).forEach((k) => {
+        const sc = SCENES[k];
+        const g = ctx!.createGain();
+        g.gain.value = 0;
+        const lp = ctx!.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = sc.bright;
+        lp.connect(g).connect(master);
+        sc.notes.forEach((f, i) => {
+          [-4, 4].forEach((det) => {
+            const o = ctx!.createOscillator();
+            o.type = i % 2 ? 'triangle' : 'sine';
+            o.frequency.value = f;
+            o.detune.value = det;
+            const og = ctx!.createGain();
+            og.gain.value = 0.11 / sc.notes.length;
+            const lfo = ctx!.createOscillator();
+            const lg = ctx!.createGain();
+            lfo.frequency.value = 0.05 + Math.random() * 0.08;
+            lg.gain.value = og.gain.value * 0.7;
+            lfo.connect(lg).connect(og.gain);
+            lfo.start();
+            o.connect(og).connect(lp);
+            o.start();
+          });
+        });
+        layers[k] = g;
+      });
+    };
+
+    const pickScene = (): Scene => {
+      const mid = window.scrollY + innerHeight * 0.5;
+      const at = (id: string) => sec(id)?.offsetTop ?? Infinity;
+      if (mid >= at('join')) return 'join';
+      if (mid >= at('posters')) return 'posters';
+      if (mid >= at('fall')) return 'fall';
+      return 'top';
+    };
+
+    const sync = () => {
+      if (!ctx) return;
+      const quiet = stageEl.dataset.state === 'film' && !vid.paused; // 影片播放中，音樂暫停
+      const t = ctx.currentTime;
+      master.gain.cancelScheduledValues(t);
+      master.gain.setTargetAtTime(quiet ? 0 : MASTER, t, quiet ? 0.4 : 1.2);
+      const next = pickScene();
+      if (next !== scene) {
+        scene = next;
+        window.clearInterval(pluckTimer);
+        pluckTimer = 0;
+      }
+      (Object.keys(layers) as Scene[]).forEach((k) => layers[k].gain.setTargetAtTime(k === scene ? 1 : 0, t, 1.6));
+      const sc = SCENES[scene];
+      if (!pluckTimer && sc.gap) {
+        pluckTimer = window.setInterval(() => {
+          if (!ctx || quiet2() || document.hidden) return;
+          pluck(sc.pluck[Math.floor(Math.random() * sc.pluck.length)], layers[scene]);
+        }, sc.gap);
+      }
+    };
+    const quiet2 = () => stageEl.dataset.state === 'film' && !vid.paused;
+
+    const start = () => {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (!ctx) build();
+      void ctx!.resume().then(sync);
+    };
+    ['pointerdown', 'keydown', 'touchend'].forEach((ev) => window.addEventListener(ev, start, { passive: true, once: false }));
+    window.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('recap:state', sync);
+    vid.addEventListener('play', sync);
+    vid.addEventListener('pause', sync);
+    vid.addEventListener('ended', sync);
+    document.addEventListener('visibilitychange', () => {
+      if (!ctx) return;
+      void (document.hidden ? ctx.suspend() : ctx.resume());
+    });
+
+    /* 閒置一段時間就自動往下播放；一有手動操作立刻交還給觀眾 */
+    const hint = document.querySelector<HTMLElement>('[data-auto-hint]');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const IDLE = 6000;
+    const SPEED = 130; // px / 秒
+    let last = performance.now();
+    let auto = false;
+    let pos = 0;
+    let raf = 0;
+    let prev = 0;
+    const manual = () => {
+      last = performance.now();
+      if (!auto) return;
+      auto = false;
+      cancelAnimationFrame(raf);
+      hint?.classList.remove('is-on');
+    };
+    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((ev) =>
+      window.addEventListener(ev, manual, { passive: true }),
+    );
+    const eligible = () => stageEl.dataset.state === 'end' || window.scrollY > innerHeight * 0.6;
+    const maxY = () => document.documentElement.scrollHeight - innerHeight;
+    const step = (now: number) => {
+      if (!auto) return;
+      const dt = Math.min(0.05, (now - prev) / 1000);
+      prev = now;
+      if (Math.abs(window.scrollY - pos) > 3) pos = window.scrollY;
+      pos = Math.min(maxY(), pos + SPEED * dt);
+      window.scrollTo({ top: pos, behavior: 'instant' });
+      if (pos >= maxY() - 1) {
+        auto = false;
+        hint?.classList.remove('is-on');
+        return;
+      }
+      raf = requestAnimationFrame(step);
+    };
+    window.addEventListener('recap:state', (e) => {
+      // 影片放完後，稍待一下就自然往下
+      if ((e as CustomEvent<string>).detail === 'end') last = performance.now() - IDLE + 3500;
+    });
+    window.setInterval(() => {
+      if (auto || document.hidden || window.scrollY >= maxY() - 1) return;
+      if (performance.now() - last < IDLE || !eligible()) return;
+      auto = true;
+      pos = window.scrollY;
+      prev = performance.now();
+      hint?.classList.add('is-on');
+      raf = requestAnimationFrame(step);
+    }, 500);
   })();
 </script>
 
@@ -1062,9 +1258,11 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
   }
   .stage__now {
     position: absolute;
-    left: 11%;
+    left: 8.2%;
     right: 22%;
     top: 9%;
+    padding-left: 1.1rem;
+    border-left: 3px solid rgb(255 255 255 / 0.85);
     display: grid;
     gap: 0.1rem;
     margin: 0;
@@ -1248,13 +1446,124 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
   .pin__stage :global(.pin__col img) {
     display: block;
     width: 100%;
-    aspect-ratio: 3 / 2;
     object-fit: cover;
   }
   .pin--posters :global(.pin__col img) {
     aspect-ratio: 1822 / 2575;
     object-fit: contain;
     background: #fff;
+  }
+
+  .pin__guide {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--space-3);
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.9s ease;
+  }
+  .pin__guide.is-on {
+    opacity: 1;
+  }
+  .pin__guide::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 34% at 50% 50%, rgb(0 0 0 / 0.88), rgb(0 0 0 / 0.55) 60%, transparent 100%);
+  }
+  .pin__guide strong,
+  .pin__finale strong {
+    font-family: var(--font-sign);
+    font-weight: var(--weight-sign-heavy);
+    font-size: var(--text-display);
+    line-height: 1.1;
+    letter-spacing: 0.04em;
+  }
+  .pin__guide span,
+  .pin__finale span {
+    font-family: var(--font-body);
+    font-weight: var(--weight-regular, 400);
+    font-size: var(--text-lg);
+    letter-spacing: 0.12em;
+    color: rgb(255 255 255 / 0.8);
+    animation: guide-nudge 2.2s ease-in-out infinite;
+  }
+  .pin__guide i,
+  .pin__finale i {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 8rem;
+    height: 8rem;
+    margin: -4rem 0 0 -4rem;
+    border-radius: 50%;
+    border: 1px solid rgb(255 255 255 / 0.45);
+    animation: guide-ring 3.6s ease-out infinite;
+  }
+  .pin__guide i::after,
+  .pin__finale i::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px solid rgb(255 255 255 / 0.45);
+    animation: guide-ring 3.6s ease-out 1.8s infinite;
+  }
+  .pin__guide strong,
+  .pin__guide span,
+  .pin__finale strong,
+  .pin__finale span {
+    position: relative;
+    text-shadow: 0 0 24px rgb(0 0 0 / 0.9);
+  }
+  @keyframes guide-ring {
+    from {
+      transform: scale(0.3);
+      opacity: 0.9;
+    }
+    to {
+      transform: scale(5.5);
+      opacity: 0;
+    }
+  }
+  @keyframes guide-nudge {
+    50% {
+      transform: translateY(0.35rem);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pin__guide i,
+    .pin__finale i,
+    .pin__guide i::after,
+    .pin__finale i::after,
+    .pin__guide span,
+    .pin__finale span {
+      animation: none;
+    }
+  }
+  .auto-hint {
+    position: fixed;
+    left: 50%;
+    top: 4.6rem;
+    translate: -50% 0;
+    z-index: 30;
+    margin: 0;
+    padding: 0.35rem 1rem;
+    background: rgb(0 0 0 / 0.65);
+    border: 1px solid rgb(255 255 255 / 0.25);
+    color: #fff;
+    font-size: var(--text-sm);
+    letter-spacing: 0.1em;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s ease;
+  }
+  .auto-hint.is-on {
+    opacity: 1;
   }
   .pin__shade {
     position: absolute;
@@ -1307,7 +1616,9 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     position: absolute;
     inset: 0;
     display: grid;
-    place-items: center;
+    place-content: center;
+    justify-items: center;
+    gap: var(--space-4);
     margin: 0;
     padding: var(--space-5);
     text-align: center;
