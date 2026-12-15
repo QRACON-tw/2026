@@ -12,7 +12,7 @@ const siteUrl = Astro.site ?? new URL(Astro.url.origin);
 const structuredData = [buildBreadcrumbStructuredData(breadcrumbs, siteUrl)];
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const VIDEO_END = 281;
-const SPAWN_SEC = 0.85;
+const SPAWN_SEC = 1.9;
 
 // 閉幕影片（recap-720p.mp4）各段 → 議程、講者、對應的照片資料夾編號（照拍攝時間排序）
 const chapters = [
@@ -422,27 +422,34 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
       const y0 = Math.sin(o.ang) * h * o.sy;
       const r0 = (Math.random() - 0.5) * 14;
       const r1 = r0 + (Math.random() - 0.5) * 10;
-      const anim = img.animate(
-        [
-          { opacity: 0, transform: `translate(calc(-50% + ${x0}px),calc(-50% + ${y0}px)) scale(0.82) rotate(${r0}deg)`, zIndex: 1 },
-          { opacity: 1, offset: 0.16, zIndex: 1 },
-          { opacity: 1, offset: 0.3, zIndex: 4 },
-          { opacity: 1, offset: 0.74, zIndex: 4 },
-          { opacity: 0, transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(1.08) rotate(${r1}deg)` },
-        ],
-        { duration: o.dur, easing: 'cubic-bezier(0.25, 0.6, 0.3, 1)', fill: 'forwards' },
+      // 圖片確定載入、解碼完成才開始動，避免空白框或突然冒出
+      img.decode().then(
+        () => {
+          if (!img.isConnected) return;
+          const anim = img.animate(
+            [
+              { opacity: 0, transform: `translate(calc(-50% + ${x0}px),calc(-50% + ${y0}px)) scale(0.82) rotate(${r0}deg)`, zIndex: 1 },
+              { opacity: 0.85, offset: 0.3, zIndex: 1 },
+              { opacity: 0.85, offset: 0.34, zIndex: 4 },
+              { opacity: 0.85, offset: 0.7, zIndex: 4 },
+              { opacity: 0, transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(1.08) rotate(${r1}deg)` },
+            ],
+            { duration: o.dur, easing: 'cubic-bezier(0.25, 0.6, 0.3, 1)', fill: 'forwards' },
+          );
+          live.push(anim);
+          if (video.paused) anim.pause();
+          anim.onfinish = () => {
+            img.remove();
+            live = live.filter((a) => a !== anim);
+          };
+        },
+        () => img.remove(),
       );
-      live.push(anim);
-      if (video.paused) anim.pause();
-      anim.onfinish = () => {
-        img.remove();
-        live = live.filter((a) => a !== anim);
-      };
     };
 
     const burstPhoto = () => {
       const pool = chapters[chIdx]?.photos ?? [];
-      if (!pool.length || live.length >= 14) return;
+      if (!pool.length || live.length >= 6) return;
       const id = pool[cursor++ % pool.length];
       angleN += 1;
       radiate(`${base}/recap/all/thumb/${id}.webp`, {
@@ -495,7 +502,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
         chIdx = -1;
         spawnTimer = window.setInterval(() => {
           if (state === 'film' && !video.paused) burstPhoto();
-        }, 800);
+        }, 1900);
         setChapter(indexAt(video.currentTime));
         if (!reduce) {
           // 直接開始播放；沒有使用者操作時瀏覽器只允許靜音自動播放
