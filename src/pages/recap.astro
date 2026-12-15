@@ -1195,7 +1195,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     };
     window.addEventListener('recap:state', (e) => {
       // 影片放完後，稍待一下就自然往下
-      if ((e as CustomEvent<string>).detail === 'end') last = performance.now() - IDLE + 7000;
+      if ((e as CustomEvent<string>).detail === 'end') last = performance.now() - IDLE + 15000;
     });
     window.setInterval(() => {
       if (document.querySelector('.recap-dialog[open]')) last = performance.now(); // 看大圖時不自動捲
