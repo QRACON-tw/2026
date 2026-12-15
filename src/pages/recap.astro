@@ -37,7 +37,7 @@ const chapters = [
   { t: 217, title: '講者訪談', who: '張仁瑀 創辦人', cats: ['16'], reverse: true, bt: [218.5, 222.1] },
   { t: 237, title: '量子產業／升學 現況與未來', who: '張仁瑀 創辦人', cats: ['16'], bt: [238.25, 242] },
   { t: 247, title: '量子雷達簡介', who: '黃琮暐 助理教授', cats: ['17'], bt: [248.4, 252] },
-  { t: 256, title: '閉幕、抽獎與大合照', who: '感謝每一位一起走完這趟冒險的人', cats: ['18', '19', '21'] },
+  { t: 256, title: '閉幕、抽獎與大合照', who: '感謝每一位一起走完這趟冒險的人', cats: [] }, // 閉幕開始不再浮出照片
 ].map((c, i, arr) => {
   const end = arr[i + 1]?.t ?? VIDEO_END;
   const dur = end - c.t;
@@ -997,7 +997,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     };
     window.addEventListener('recap:state', (e) => {
       // 影片放完後，稍待一下就自然往下
-      if ((e as CustomEvent<string>).detail === 'end') last = performance.now() - IDLE + 3500;
+      if ((e as CustomEvent<string>).detail === 'end') last = performance.now() - IDLE + 7000;
     });
     window.setInterval(() => {
       if (auto || document.hidden || window.scrollY >= maxY() - 1) return;
