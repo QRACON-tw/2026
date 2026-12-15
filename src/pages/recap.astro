@@ -9,16 +9,187 @@ const breadcrumbs = [
 ];
 const siteUrl = Astro.site ?? new URL(Astro.url.origin);
 const structuredData = [buildBreadcrumbStructuredData(breadcrumbs, siteUrl)];
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const photos = Array.from({ length: 44 }, (_, i) => `p${String(i + 1).padStart(2, '0')}`);
+const posters = Array.from({ length: 18 }, (_, i) => `poster-${String(i + 1).padStart(2, '0')}`);
 ---
 
 <BaseLayout
   title="回顧"
-  description="QRACON 2026 年會回顧：活動照片與海報。"
+  description="QRACON 2026 年會回顧：閉幕影片、現場照片與量子進程展海報。"
   structuredData={structuredData}
 >
-  <PageHead title="回顧" status="籌備中" breadcrumbs={breadcrumbs} />
+  <PageHead
+    title="回顧"
+    lede="2026 年 12 月 13 日，在中央研究院南部院區，QRACON 2026 圓滿落幕。這裡整理了當天的影片、照片與展出的海報。"
+    breadcrumbs={breadcrumbs}
+  />
 
-  <div class="wrap">
-    <p>QRACON 2026 已於 2026 年 12 月 13 日圓滿落幕。活動照片與海報回顧整理中，完成後會放在這裡。</p>
+  <div class="wrap recap">
+    <section aria-labelledby="recap-video">
+      <h2 id="recap-video" class="recap__title">閉幕影片</h2>
+      <video
+        class="recap__video"
+        controls
+        preload="none"
+        playsinline
+        poster={`${base}/recap/video/poster.jpg`}
+        src={`${base}/recap/video/recap-720p.mp4`}
+      >
+        你的瀏覽器不支援影片播放。
+      </video>
+    </section>
+
+    <section aria-labelledby="recap-photos">
+      <h2 id="recap-photos" class="recap__title">現場照片</h2>
+      <ul class="recap__grid recap__grid--photos">
+        {
+          photos.map((id, i) => (
+            <li>
+              <button type="button" data-open={`${base}/recap/photos/full/${id}.webp`} data-label={`現場照片 ${i + 1}`}>
+                <img
+                  src={`${base}/recap/photos/thumb/${id}.webp`}
+                  alt={`QRACON 2026 現場照片 ${i + 1}`}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </button>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="recap__credit">照片：QRACON 2026 攝影組</p>
+    </section>
+
+    <section aria-labelledby="recap-posters">
+      <h2 id="recap-posters" class="recap__title">量子進程展</h2>
+      <p class="recap__note">從量子力學的誕生，一步步走向量子計算。點選海報可放大閱讀。</p>
+      <ul class="recap__grid recap__grid--posters">
+        {
+          posters.map((id, i) => (
+            <li>
+              <button type="button" data-open={`${base}/recap/posters/full/${id}.webp`} data-label={`量子進程展海報 第 ${i + 1} 張`}>
+                <img
+                  src={`${base}/recap/posters/thumb/${id}.webp`}
+                  alt={`量子進程展海報 第 ${i + 1} 張`}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </button>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
   </div>
+
+  <dialog class="recap-dialog" aria-label="放大檢視">
+    <form method="dialog"><button class="recap-dialog__close" aria-label="關閉">關閉</button></form>
+    <img alt="" />
+  </dialog>
 </BaseLayout>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('.recap-dialog');
+  const big = dialog?.querySelector('img');
+  document.querySelectorAll<HTMLButtonElement>('[data-open]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!dialog || !big) return;
+      big.src = btn.dataset.open ?? '';
+      big.alt = btn.dataset.label ?? '';
+      dialog.showModal();
+    });
+  });
+  dialog?.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+  dialog?.addEventListener('close', () => {
+    if (big) big.removeAttribute('src');
+  });
+</script>
+
+<style>
+  .recap {
+    display: grid;
+    gap: var(--space-8);
+    padding-bottom: var(--space-9, 6rem);
+  }
+  .recap__title {
+    font-family: var(--font-sign);
+    font-weight: var(--weight-sign-heavy);
+    font-size: var(--text-2xl);
+    margin: 0 0 var(--space-4);
+  }
+  .recap__note,
+  .recap__credit {
+    color: var(--color-ink-soft);
+    font-size: var(--text-sm);
+    margin: 0 0 var(--space-4);
+  }
+  .recap__video {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: var(--color-ink);
+    display: block;
+  }
+  .recap__grid {
+    list-style: none;
+    margin: 0 0 var(--space-3);
+    padding: 0;
+    display: grid;
+    gap: var(--space-3);
+  }
+  .recap__grid--photos {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  }
+  .recap__grid--posters {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  }
+  .recap__grid button {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 1px solid var(--color-rule-fine);
+    background: var(--color-white);
+    cursor: zoom-in;
+  }
+  .recap__grid img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .recap__grid--photos img {
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+  .recap-dialog {
+    margin: auto;
+    width: fit-content;
+    max-width: min(96vw, 1400px);
+    max-height: 96vh;
+    padding: 0;
+    border: 0;
+    background: var(--color-ink);
+    overflow: auto;
+  }
+  .recap-dialog::backdrop {
+    background: var(--color-backdrop);
+  }
+  .recap-dialog img {
+    display: block;
+    max-width: 100%;
+    max-height: 92vh;
+    margin: 0 auto;
+  }
+  .recap-dialog__close {
+    position: sticky;
+    top: 0;
+    float: right;
+    margin: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    background: var(--color-white);
+    border: 1px solid var(--color-ink);
+    cursor: pointer;
+    z-index: 1;
+  }
+</style>
