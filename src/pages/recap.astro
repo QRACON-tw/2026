@@ -45,15 +45,23 @@ const chapters = [
 
 const PHOTO_COUNT = 950;
 // 照片瀑布：全部照片，依資料夾（大致照一天的順序）分組，組內依拍攝時間
+const idOf = (n: number) => `a${String(n).padStart(4, '0')}`;
+const EXTRA_CAT = '20'; // 展區（海報展位與遊戲體驗）不單獨成組，穿插在前段
 const fallGroups = Object.keys(catNames)
   .sort()
+  .filter((k) => k !== EXTRA_CAT)
   .map((k) => ({
-    title: (catNames as Record<string, string>)[k].replaceAll('_', '　·　'),
+    title: (catNames as Record<string, string>)[k]
+      .split('_')
+      .filter((t) => !t.includes('廳'))
+      .join('　·　'),
     who: '',
     photos: ((photoIndex as Record<string, number[]>)[k] ?? []).map((n) => `a${String(n).padStart(4, '0')}`),
   }))
   .filter((g) => g.photos.length);
-const allPhotos = Array.from({ length: PHOTO_COUNT }, (_, i) => `a${String(i + 1).padStart(4, '0')}`);
+const fallExtra = ((photoIndex as Record<string, number[]>)[EXTRA_CAT] ?? []).map(idOf);
+// 下一屆工作人員招募表單；有網址後填在這裡
+const JOIN_FORM_URL = '';
 const posters = Array.from({ length: 18 }, (_, i) => `poster-${String(i + 1).padStart(2, '0')}`);
 // 瀑布用：15 張內容海報（不含封面、篇章頁、結語）
 const fallPosters = posters.slice(2, 17);
@@ -157,7 +165,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     aria-label="那天的現場"
     data-pin="photos"
     data-base={base}
-    data-fall={JSON.stringify(fallGroups)}
+    data-fall={JSON.stringify({ groups: fallGroups, extra: fallExtra })}
   >
     <div class="pin__stage">
       <div class="pin__cols" data-cols></div>
@@ -182,59 +190,28 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
       <div class="pin__shade" aria-hidden="true"></div>
       <p class="pin__caption pin__caption--top" data-caption-top>
         <span>量子進程展</span>
-        <strong>從量子力學的誕生，一步步走向量子計算</strong>
+        <strong>一步步走向量子的計算</strong>
       </p>
-      <p class="pin__finale" data-pin-finale>量子未來，由你探索。</p>
+      <p class="pin__finale" data-pin-finale>量子的未來，由你來掌握</p>
     </div>
   </section>
 
-  <div class="archive" id="archive">
-    <details class="archive__more">
-      <summary>完整相簿（{allPhotos.length} 張）</summary>
-      <ul class="archive__grid">
-        {
-          allPhotos.map((id, i) => (
-            <li>
-              <button type="button" data-open={`${base}/recap/all/full/${id}.webp`} data-label={`現場照片 ${i + 1}`}>
-                <img
-                  src={`${base}/recap/all/thumb/${id}.webp`}
-                  alt={`QRACON 2026 現場照片 ${i + 1}`}
-                  loading="lazy"
-                  decoding="async"
-                />
-              </button>
-            </li>
-          ))
-        }
-      </ul>
-      <p class="archive__credit">照片：QRACON 2026 攝影組</p>
-    </details>
-  </div>
-
-  <section class="expo" id="expo" aria-labelledby="expo-title" data-expo data-base={base}>
-    <div class="expo__head">
-      <h2 id="expo-title" class="expo__title">量子進程展</h2>
-      <p>從量子力學的誕生，一步步走向量子計算。共 {posters.length} 頁，左右切換翻閱。</p>
-    </div>
-    <div class="expo__viewer">
-      <button type="button" class="expo__nav expo__nav--prev" aria-label="上一頁" data-prev>‹</button>
-      <button type="button" class="expo__page" data-page aria-label="放大檢視這一頁">
-        <img alt="" data-page-img />
-      </button>
-      <button type="button" class="expo__nav expo__nav--next" aria-label="下一頁" data-next>›</button>
-    </div>
-    <p class="expo__count" aria-live="polite"><span data-cur>1</span> / {posters.length}</p>
-    <ol class="expo__strip" data-strip>
+  <section class="join" id="join" aria-labelledby="join-title">
+    <div class="join__rings" aria-hidden="true"></div>
+    <div class="join__body">
+      <p class="join__kicker">下一屆工作人員招募</p>
+      <h2 id="join-title" class="join__title">加入我們</h2>
+      <p class="join__lede">與我們一起探索量子的世界</p>
       {
-        posters.map((id, i) => (
-          <li>
-            <button type="button" data-i={i} aria-label={`第 ${i + 1} 頁`}>
-              <img src={`${base}/recap/posters/thumb/${id}.webp`} alt="" loading="lazy" decoding="async" />
-            </button>
-          </li>
-        ))
+        JOIN_FORM_URL ? (
+          <a class="join__btn" href={JOIN_FORM_URL} target="_blank" rel="noopener noreferrer">
+            填寫工作人員表單　→
+          </a>
+        ) : (
+          <span class="join__btn is-soon">工作人員表單即將開放</span>
+        )
       }
-    </ol>
+    </div>
   </section>
 
   <dialog class="recap-dialog" aria-label="放大檢視">
@@ -526,7 +503,15 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
           video.play().catch(() => {});
         }
       }
-      if (s === 'end') clearFx();
+      if (s === 'end') {
+        clearFx();
+        // 影片放完，自然帶往照片瀑布；觀眾自己動過就不干涉
+        if (!reduce) {
+          autoTimer = window.setTimeout(() => {
+            if (window.scrollY < 40) document.getElementById('fall')?.scrollIntoView({ behavior: 'smooth' });
+          }, 3500);
+        }
+      }
       syncSound();
     };
 
@@ -627,10 +612,11 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
       if (!holder || !stage) return;
       const base = pin.dataset.base ?? '';
       const raw = JSON.parse(pin.dataset.fall ?? '[]');
+      const photoData: { groups: Item[]; extra: string[] } = poster ? { groups: [], extra: [] } : raw;
 
       // 照片：依場次排成時間順序；海報：隨機順序
       let items: { src: string; full: string; ci: number }[];
-      const groups: Item[] = poster ? [] : (raw as Item[]);
+      const groups: Item[] = photoData.groups;
       if (poster) {
         items = shuffle(raw as string[]).map((id) => ({
           src: `${base}/recap/posters/thumb/${id}.webp`,
@@ -645,6 +631,16 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
             ci,
           })),
         );
+        // 展區照片不單獨成組，平均穿插在前 45% 的段落裡（不參與標題判斷）
+        const extra = photoData.extra;
+        const span = Math.floor(items.length * 0.45);
+        extra.forEach((id, k) => {
+          items.splice(Math.floor((k * span) / extra.length) + k, 0, {
+            src: `${base}/recap/all/thumb/${id}.webp`,
+            full: `${base}/recap/all/full/${id}.webp`,
+            ci: -1,
+          });
+        });
       }
 
       const cap = pin.querySelector<HTMLElement>('[data-caption]');
@@ -653,9 +649,10 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
       const finale = pin.querySelector<HTMLElement>('[data-pin-finale]');
       const topCap = pin.querySelector<HTMLElement>('[data-caption-top]');
 
-      let cols: { el: HTMLElement; start: number; travel: number }[] = [];
+      let cols: { el: HTMLElement; start: number; travel: number; step: number; itemH: number; cis: number[] }[] = [];
       let H = 0;
       let lastCi = -1;
+      const PHOTO_TOTAL = items.length;
 
       const build = () => {
         holder.replaceChildren();
@@ -688,8 +685,9 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
           holder.appendChild(ul);
           const itemH = colW * (poster ? 2575 / 1822 : 2 / 3);
           const h = list.length * (itemH + gap);
-          const lead = H * (1 + [0, 0.22, 0.5, 0.12, 0.36, 0.06][ci % 6]); // 各欄進場時間錯開
-          cols.push({ el: ul, start: lead, travel: h + lead });
+          // 各欄進場時間錯開；海報再多留一段空檔，讓標題先獨自出現
+          const lead = H * ((poster ? 1.55 : 1) + [0, 0.22, 0.5, 0.12, 0.36, 0.06][ci % 6]);
+          cols.push({ el: ul, start: lead, travel: h + lead, step: itemH + gap, itemH, cis: list.map((it) => it.ci) });
         });
         const maxTravel = Math.max(...cols.map((c) => c.travel));
         // 捲動距離 = 視窗高 + 內容行程的 0.8，讓捲動比內容移動稍慢，畫面不趕
@@ -706,20 +704,45 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
             c.el.style.transform = `translate3d(0,${c.start - p * c.travel}px,0)`;
           });
         }
+        if (!poster) {
+          // 瀑布尾聲：整片淡出，不留空白欄
+          holder.style.opacity = String(p > 0.9 ? Math.max(0, 1 - (p - 0.9) / 0.08) : 1);
+        }
         if (!poster && cap && capWho && capTitle && groups.length) {
-          const idx = items[Math.min(items.length - 1, Math.floor(p * items.length))]?.ci ?? 0;
-          if (idx !== lastCi) {
-            lastCi = idx;
+          // 以畫面中段（由下往上 1/4～3/4）裡出現最多的分類當標題
+          const lo = H * 0.25;
+          const hi = H * 0.75;
+          const count = new Map<number, number>();
+          cols.forEach((c) => {
+            const tr = c.start - p * c.travel;
+            const j0 = Math.max(0, Math.floor((lo - tr - c.itemH) / c.step));
+            const j1 = Math.min(c.cis.length - 1, Math.ceil((hi - tr) / c.step));
+            for (let j = j0; j <= j1; j++) {
+              const y = tr + j * c.step + c.itemH / 2;
+              const ci = c.cis[j];
+              if (ci >= 0 && y >= lo && y <= hi) count.set(ci, (count.get(ci) ?? 0) + 1);
+            }
+          });
+          let best = -1;
+          let bestN = 0;
+          count.forEach((n, ci) => {
+            if (n > bestN) {
+              best = ci;
+              bestN = n;
+            }
+          });
+          if (best >= 0 && best !== lastCi && bestN > (count.get(lastCi) ?? 0)) {
+            lastCi = best;
             cap.classList.remove('is-in');
             void cap.offsetWidth;
-            capWho.textContent = groups[idx].who ?? '';
-            capTitle.textContent = groups[idx].title ?? '';
+            capWho.textContent = `那天的現場　·　${PHOTO_TOTAL} 張`;
+            capTitle.textContent = groups[best].title ?? '';
             cap.classList.add('is-in');
           }
         }
         if (poster) {
-          finale?.classList.toggle('is-on', p > 0.86);
-          topCap?.classList.toggle('is-off', p > 0.12);
+          finale?.classList.toggle('is-on', p > 0.9);
+          topCap?.classList.toggle('is-off', p > 0.16);
         }
       };
 
@@ -747,49 +770,6 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
       if (reduce) pin.classList.add('is-static');
       build();
     });
-  })();
-
-  /* ───────── 海報：翻頁展 ───────── */
-  (() => {
-    const expo = document.querySelector<HTMLElement>('[data-expo]');
-    const img = expo?.querySelector<HTMLImageElement>('[data-page-img]');
-    const pageBtn = expo?.querySelector<HTMLButtonElement>('[data-page]');
-    const cur = expo?.querySelector<HTMLElement>('[data-cur]');
-    if (!expo || !img || !pageBtn || !cur) return;
-    const base = expo.dataset.base ?? '';
-    const thumbs = Array.from(expo.querySelectorAll<HTMLButtonElement>('[data-strip] button'));
-    const total = thumbs.length;
-    const src = (i: number) => `${base}/recap/posters/full/poster-${String(i + 1).padStart(2, '0')}.webp`;
-    let i = 0;
-
-    const go = (n: number) => {
-      i = (n + total) % total;
-      img.classList.remove('is-in');
-      img.src = src(i);
-      img.alt = `量子進程展 第 ${i + 1} 頁`;
-      pageBtn.dataset.open = src(i);
-      pageBtn.dataset.label = img.alt;
-      cur.textContent = String(i + 1);
-      thumbs.forEach((b, k) => b.classList.toggle('is-active', k === i));
-      const strip = thumbs[i].closest('ol');
-      if (strip) strip.scrollTo({ left: thumbs[i].offsetLeft - (strip.clientWidth - thumbs[i].clientWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
-      new Image().src = src((i + 1) % total);
-    };
-    img.addEventListener('load', () => img.classList.add('is-in'));
-    expo.querySelector('[data-prev]')?.addEventListener('click', () => go(i - 1));
-    expo.querySelector('[data-next]')?.addEventListener('click', () => go(i + 1));
-    thumbs.forEach((b, k) => b.addEventListener('click', () => go(k)));
-    expo.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft') go(i - 1);
-      if (e.key === 'ArrowRight') go(i + 1);
-    });
-    let x0 = 0;
-    pageBtn.addEventListener('touchstart', (e) => (x0 = e.touches[0].clientX), { passive: true });
-    pageBtn.addEventListener('touchend', (e) => {
-      const dx = e.changedTouches[0].clientX - x0;
-      if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1));
-    });
-    go(0);
   })();
 
   /* ───────── 放大檢視 ───────── */
@@ -1304,8 +1284,15 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
   }
   .pin__caption--top {
     bottom: auto;
-    top: var(--space-7);
-    transition: opacity 0.8s ease;
+    top: 50%;
+    translate: 0 -50%;
+    transition: opacity 0.9s ease;
+  }
+  .pin__caption--top strong {
+    font-family: var(--font-sign);
+    font-weight: var(--weight-sign-heavy);
+    font-size: var(--text-display);
+    letter-spacing: 0.04em;
   }
   .pin__caption--top.is-off {
     opacity: 0;
@@ -1335,6 +1322,84 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
   .pin.is-static .pin__stage {
     height: auto !important;
     position: relative;
+  }
+
+
+  /* ───────── 加入我們 ───────── */
+  .join {
+    position: relative;
+    overflow: hidden;
+    min-height: min(100svh, 52rem);
+    display: grid;
+    place-items: center;
+    padding: var(--space-9, 6rem) var(--space-5);
+    background: var(--color-ink);
+    color: var(--color-white);
+    text-align: center;
+  }
+  .join__rings {
+    position: absolute;
+    inset: -20%;
+    background:
+      repeating-radial-gradient(circle at 34% 50%, transparent 0 22px, rgb(255 255 255 / 0.07) 22px 23px),
+      repeating-radial-gradient(circle at 66% 50%, transparent 0 22px, rgb(255 255 255 / 0.07) 22px 23px);
+    -webkit-mask-image: radial-gradient(ellipse at center, #000 20%, transparent 72%);
+    mask-image: radial-gradient(ellipse at center, #000 20%, transparent 72%);
+    animation: rings-drift 18s linear infinite;
+  }
+  @keyframes rings-drift {
+    to {
+      transform: translateX(46px);
+    }
+  }
+  .join__body {
+    position: relative;
+    display: grid;
+    gap: var(--space-4);
+    justify-items: center;
+  }
+  .join__kicker {
+    margin: 0;
+    font-size: var(--text-sm);
+    letter-spacing: 0.2em;
+    color: rgb(255 255 255 / 0.7);
+  }
+  .join__title {
+    margin: 0;
+    font-family: var(--font-sign);
+    font-weight: var(--weight-sign-heavy);
+    font-size: clamp(4rem, 3rem + 9vw, 9rem);
+    line-height: 1;
+    letter-spacing: 0.06em;
+  }
+  .join__lede {
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-xl);
+  }
+  .join__btn {
+    display: inline-block;
+    padding: var(--space-3) var(--space-7);
+    border: 1px solid var(--color-white);
+    background: var(--color-white);
+    color: var(--color-ink);
+    font-weight: var(--weight-bold);
+    font-size: var(--text-lg);
+    text-decoration: none;
+    letter-spacing: 0.08em;
+  }
+  a.join__btn:hover {
+    background: transparent;
+    color: var(--color-white);
+  }
+  .join__btn.is-soon {
+    background: transparent;
+    color: rgb(255 255 255 / 0.75);
+    border-style: dashed;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .join__rings {
+      animation: none;
+    }
   }
 
   /* ───────── 完整收藏 ───────── */
