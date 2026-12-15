@@ -4,6 +4,7 @@ import { buildBreadcrumbStructuredData } from '../utils/seo';
 import photoIndex from '../data/recap-photos.json';
 import catNames from '../data/recap-cats.json';
 import photoDims from '../data/recap-dims.json';
+import overlays from '../data/recap-overlays.json'; // 左上標題的出現／消失時間（可由 recap 後台匯出）
 
 const breadcrumbs = [
   { label: '首頁', href: '/' },
@@ -132,6 +133,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     data-stage
     data-state="intro"
     data-base={base}
+    data-overlays={JSON.stringify(overlays)}
     data-chapters={JSON.stringify(chapters.map((c) => ({ t: c.t, title: c.title, who: c.who, photos: c.photos, bt: c.bt ?? null })))}
     aria-labelledby="hero-title"
   >
@@ -554,23 +556,32 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
       chIdx = i;
       cursor = 0;
       ticks.forEach((b, n) => b.classList.toggle('is-active', n === i));
-      if (nowEl && nowWho && nowTitle) {
-        nowEl.classList.remove('is-in');
-        void nowEl.offsetWidth;
-        nowWho.textContent = chapters[i].who;
-        nowTitle.textContent = chapters[i].title;
-        nowEl.classList.add('is-in');
-      }
-      burnNow();
       live.forEach((a) => (a.playbackRate = 2.6));
       burstPhoto();
     };
 
-    // 以影片內建的字幕條為開頭：它淡出之後，我們的標題才出現在左上角，常駐到下一段
+    // 左上標題：依資料檔的時間出現與消失，換字時先淡出再淡入
+    type Overlay = { start: number; end: number; who: string; title: string };
+    const overlays: Overlay[] = JSON.parse(stage.dataset.overlays ?? '[]');
+    let ovIdx = -2;
+    let ovTimer = 0;
     const burnNow = () => {
-      const c = chapters[chIdx];
-      const hide = !!c?.bt && video.currentTime < c.bt[1] + 0.6;
-      nowEl?.classList.toggle('is-burn', hide);
+      const t = video.currentTime;
+      const i = overlays.findIndex((o) => t >= o.start && t < o.end);
+      if (i === ovIdx || !nowEl || !nowWho || !nowTitle) return;
+      const had = ovIdx >= 0;
+      ovIdx = i;
+      window.clearTimeout(ovTimer);
+      nowEl.classList.remove('is-in');
+      if (i < 0) return;
+      ovTimer = window.setTimeout(
+        () => {
+          nowWho.textContent = overlays[i].who;
+          nowTitle.textContent = overlays[i].title;
+          nowEl.classList.add('is-in');
+        },
+        had ? 650 : 0,
+      );
     };
 
     const syncSound = () => {
@@ -1478,12 +1489,12 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     font-size: var(--text-lg);
     line-height: 1.35;
   }
-  .stage__now.is-in {
-    animation: now-in 0.7s ease both;
-  }
-  .stage__now.is-in.is-burn {
-    animation: none;
+  .stage__now {
     opacity: 0;
+    transition: opacity 1s ease;
+  }
+  .stage__now.is-in {
+    opacity: 1;
   }
   @keyframes now-in {
     from {
