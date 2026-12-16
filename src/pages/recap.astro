@@ -201,11 +201,24 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
           <span class="stage__now-who" data-now-who>QRACON 2026</span>
           <strong class="stage__now-title" data-now-title>十三場議程、一整天的量子冒險</strong>
         </p>
-      </div>
-      <div class="stage__ctrl" role="group" aria-label="影片控制">
-        <button type="button" data-seek="-10" aria-label="回退 10 秒">⟲　回退 10 秒</button>
-        <button type="button" data-rate aria-label="切換播放速度">速度　1×</button>
-        <button type="button" data-seek="10" aria-label="快轉 10 秒">快轉 10 秒　⟳</button>
+        <div class="stage__ctrl" data-ctrl role="group" aria-label="影片控制">
+          <div class="stage__bar" data-bar role="slider" aria-label="播放進度" aria-valuemin="0" aria-valuemax="100" tabindex="0">
+            <i data-bar-fill></i>
+          </div>
+          <div class="stage__ctrl-row">
+            <button type="button" data-seek="-10" aria-label="回退 10 秒" title="回退 10 秒">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v5h5" /><path d="M4.6 10A8 8 0 1 1 4 13" /><text x="12" y="15.6" text-anchor="middle" font-size="7.2" fill="currentColor" stroke="none" font-weight="700">10</text></svg>
+            </button>
+            <button type="button" data-playpause aria-label="播放或暫停" title="播放／暫停">
+              <svg data-ic-pause viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
+              <svg data-ic-play viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" hidden><path d="M8 5.5v13l11-6.5z" /></svg>
+            </button>
+            <button type="button" data-seek="10" aria-label="快轉 10 秒" title="快轉 10 秒">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5" /><path d="M19.4 10A8 8 0 1 0 20 13" /><text x="12" y="15.6" text-anchor="middle" font-size="7.2" fill="currentColor" stroke="none" font-weight="700">10</text></svg>
+            </button>
+            <button type="button" data-rate class="stage__rate" aria-label="切換播放速度" title="播放速度">1×</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -682,7 +695,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     const RATES = [1, 1.5, 2];
     const setRate = (r: number) => {
       video.playbackRate = r;
-      if (rateBtn) rateBtn.textContent = `速度　${r}×`;
+      if (rateBtn) rateBtn.textContent = `${r}×`;
     };
     rateBtn?.addEventListener('click', () => {
       gesture = true;
@@ -698,6 +711,51 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
       }),
     );
     video.addEventListener('ended', () => setRate(1));
+
+    // 播放／暫停、進度條、自動隱藏
+    const frame = stage.querySelector<HTMLElement>('.stage__frame');
+    const barEl = stage.querySelector<HTMLElement>('[data-bar]');
+    const fillEl = stage.querySelector<HTMLElement>('[data-bar-fill]');
+    const icPlay = stage.querySelector<SVGElement>('[data-ic-play]');
+    const icPause = stage.querySelector<SVGElement>('[data-ic-pause]');
+    let ctrlTimer = 0;
+    const showCtrl = () => {
+      frame?.classList.add('is-ctrl');
+      window.clearTimeout(ctrlTimer);
+      if (!video.paused) ctrlTimer = window.setTimeout(() => frame?.classList.remove('is-ctrl'), 2800);
+    };
+    const syncPlay = () => {
+      icPlay?.toggleAttribute('hidden', !video.paused);
+      icPause?.toggleAttribute('hidden', video.paused);
+      showCtrl();
+    };
+    const syncBar = () => {
+      const d = video.duration || 281;
+      const pct = Math.min(100, (video.currentTime / d) * 100);
+      if (fillEl) fillEl.style.width = `${pct}%`;
+      barEl?.setAttribute('aria-valuenow', String(Math.round(pct)));
+    };
+    video.addEventListener('play', syncPlay);
+    video.addEventListener('pause', syncPlay);
+    video.addEventListener('timeupdate', syncBar);
+    ['pointermove', 'pointerdown', 'focusin'].forEach((ev) => frame?.addEventListener(ev, showCtrl, { passive: true }));
+    stage.querySelector('[data-playpause]')?.addEventListener('click', () => {
+      gesture = true;
+      if (video.paused) void video.play();
+      else video.pause();
+    });
+    barEl?.addEventListener('click', (e) => {
+      gesture = true;
+      const r = barEl.getBoundingClientRect();
+      video.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (video.duration || 281);
+      if (video.paused) void video.play();
+    });
+    barEl?.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        video.currentTime = Math.max(0, video.currentTime + (e.key === 'ArrowRight' ? 5 : -5));
+      }
+    });
     ticks.forEach((b) =>
       b.addEventListener('click', () => {
         gesture = true;
@@ -842,7 +900,52 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
         const maxTravel = Math.max(...cols.map((c) => c.travel));
         // 捲動距離 = 視窗高 + 內容行程的 0.8，讓捲動比內容移動稍慢，畫面不趕
         pin.style.height = `${H + maxTravel * 0.9}px`;
+        pending = cols.flatMap((c) => c.imgs.map((im, j) => ({ im, c, j })));
         update();
+      };
+
+      // 載入佇列：同時最多 8 張在下載，永遠先載「最接近畫面、且在前方」的，避免遠處照片擠掉眼前的
+      let lastP = 0;
+      let inflight = 0;
+      let pending: { im: HTMLImageElement; c: (typeof cols)[number]; j: number }[] = [];
+      const pump = () => {
+        if (inflight >= 8 || !pending.length) return;
+        const trs = new Map<(typeof cols)[number], number>();
+        const dist = (it: (typeof pending)[number]) => {
+          let tr = trs.get(it.c);
+          if (tr === undefined) {
+            tr = colPos(it.c, lastP);
+            trs.set(it.c, tr);
+          }
+          const y = tr + it.c.tops[it.j];
+          const hh = it.c.hs[it.j];
+          if (y + hh < 0) return -(y + hh) * 2; // 已經在畫面上方（捲過去了）
+          return Math.max(0, y - H); // 在畫面下方（即將出現）
+        };
+        while (inflight < 8 && pending.length) {
+          let k = 0;
+          let best = Infinity;
+          for (let i = 0; i < pending.length; i++) {
+            const d = dist(pending[i]);
+            if (d < best) {
+              best = d;
+              k = i;
+              if (d === 0) break;
+            }
+          }
+          const it = pending.splice(k, 1)[0];
+          const src = it.im.dataset.src;
+          if (!src) continue;
+          delete it.im.dataset.src;
+          inflight++;
+          const done = () => {
+            inflight--;
+            pump();
+          };
+          it.im.addEventListener('load', done, { once: true });
+          it.im.addEventListener('error', done, { once: true });
+          it.im.src = src;
+        }
       };
 
       // 各欄進場時錯位，捲動約 1/6 後收斂對齊；離場只留極小的先後差
@@ -858,18 +961,9 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
         cols.forEach((c) => {
           const tr = colPos(c, p);
           if (!reduce) c.el.style.transform = `translate3d(0,${tr}px,0)`;
-          // 畫面上下各 2 個視窗高內的照片先載入
-          for (let j = 0; j < c.imgs.length; j++) {
-            const y = tr + c.tops[j];
-            if (y > H * 3) break;
-            if (y + c.hs[j] < -H * 2) continue;
-            const im = c.imgs[j];
-            if (im.dataset.src) {
-              im.src = im.dataset.src;
-              delete im.dataset.src;
-            }
-          }
         });
+        lastP = p;
+        pump();
         if (!poster && cap && capWho && capTitle && groups.length) {
           // 以畫面中段（由下往上 1/4～3/4）裡出現最多的分類當標題
           const lo = H * 0.25;
@@ -935,24 +1029,6 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
       lastW = stage.clientWidth;
       if (reduce) pin.classList.add('is-static');
       build();
-      // 其餘照片在頁面閒置時依序背景預載，捲到時已就緒
-      const warm = () => {
-        const todo = cols.flatMap((c) => c.imgs).filter((im) => im.dataset.src);
-        let i = 0;
-        const step = () => {
-          for (let k = 0; k < 10 && i < todo.length; k++, i++) {
-            const im = todo[i];
-            if (im.dataset.src) {
-              im.src = im.dataset.src;
-              delete im.dataset.src;
-            }
-          }
-          if (i < todo.length) setTimeout(step, 400);
-        };
-        step();
-      };
-      if (document.readyState === 'complete') setTimeout(warm, 2500);
-      else window.addEventListener('load', () => setTimeout(warm, 2500), { once: true });
     });
   })();
 
@@ -1500,7 +1576,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
   }
 
   .stage__film {
-    --fw: min(92vw, 120rem, calc((100svh - 8.5rem) * 16 / 9));
+    --fw: min(92vw, 120rem, calc((100svh - 5.5rem) * 16 / 9));
     position: absolute;
     inset: 0;
     z-index: 3;
@@ -1538,26 +1614,86 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     -webkit-mask-image: radial-gradient(ellipse 60% 64% at 50% 50%, #000 62%, transparent 100%);
     mask-image: radial-gradient(ellipse 60% 64% at 50% 50%, #000 62%, transparent 100%);
   }
-  .stage__ctrl {
-    display: flex;
-    gap: var(--space-2);
-    justify-content: center;
-    flex-wrap: wrap;
+  .stage__frame {
+    position: relative;
   }
-  .stage__ctrl button {
-    padding: 0.45rem 1rem;
-    border: 1px solid rgb(255 255 255 / 0.45);
-    background: rgb(0 0 0 / 0.35);
+  .stage__ctrl {
+    position: absolute;
+    left: 50%;
+    bottom: -1.5rem;
+    width: min(46%, 26rem);
+    translate: -50% 0.6rem;
+    display: grid;
+    gap: 0.5rem;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 0.5s ease,
+      translate 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .stage__frame.is-ctrl .stage__ctrl {
+    opacity: 1;
+    translate: -50% 0;
+    pointer-events: auto;
+  }
+  .stage__bar {
+    position: relative;
+    height: 1.1rem;
+    cursor: pointer;
+  }
+  .stage__bar::before,
+  .stage__bar i {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    height: 2px;
+    margin-top: -1px;
+    background: rgb(255 255 255 / 0.3);
+    width: 100%;
+    transition: height 0.2s ease, margin-top 0.2s ease;
+  }
+  .stage__bar i {
+    width: 0;
+    background: var(--color-white);
+    transition: width 0.3s linear, height 0.2s ease, margin-top 0.2s ease;
+  }
+  .stage__bar:hover::before,
+  .stage__bar:hover i {
+    height: 4px;
+    margin-top: -2px;
+  }
+  .stage__ctrl-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.35rem;
+    text-shadow: 0 0 0.6rem rgb(0 0 0 / 0.9);
+  }
+  .stage__ctrl-row button {
+    display: grid;
+    place-items: center;
+    min-width: 2.6rem;
+    height: 2.6rem;
+    padding: 0 0.5rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
     color: var(--color-white);
     font: inherit;
     font-size: var(--text-sm);
-    letter-spacing: 0.08em;
+    font-weight: var(--weight-bold);
+    letter-spacing: 0.04em;
     cursor: pointer;
-    transition: background 0.2s ease, color 0.2s ease;
+    filter: drop-shadow(0 0 0.4rem rgb(0 0 0 / 0.8));
+    transition: background 0.2s ease;
   }
-  .stage__ctrl button:hover {
-    background: var(--color-white);
-    color: var(--color-ink);
+  .stage__ctrl-row button:hover,
+  .stage__ctrl-row button:focus-visible {
+    background: rgb(255 255 255 / 0.22);
+  }
+  .stage__ctrl-row [hidden] {
+    display: none;
   }
   .stage__now {
     position: absolute;
@@ -2423,7 +2559,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
       letter-spacing: 0.04em;
     }
     .stage__film {
-      --fw: min(96vw, calc((100svh - 4.5rem - 10.5rem) * 16 / 9));
+      --fw: min(96vw, calc((100svh - 4.5rem - 8rem) * 16 / 9));
     }
     .stage__finale-title {
       font-size: var(--text-3xl);
