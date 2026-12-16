@@ -521,7 +521,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
               { opacity: 0.85, offset: 0.7, zIndex: 4 },
               { opacity: 0, transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(1.08) rotate(${r1}deg)` },
             ],
-            { duration: o.dur, easing: 'cubic-bezier(0.25, 0.6, 0.3, 1)', fill: 'forwards' },
+            { duration: o.dur, easing: 'linear', fill: 'forwards' },
           );
           live.push(anim);
           if (video.paused) anim.pause();
@@ -546,7 +546,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
         ky: 0.62 + Math.random() * 0.2,
         sx: 0.3 + Math.random() * 0.08,
         sy: 0.3 + Math.random() * 0.1,
-        dur: 7000 + Math.random() * 2500,
+        dur: 6000 + Math.random() * 2000,
       });
     };
 
@@ -563,7 +563,6 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
       chIdx = i;
       cursor = 0;
       ticks.forEach((b, n) => b.classList.toggle('is-active', n === i));
-      live.forEach((a) => (a.playbackRate = 2.6));
       burstPhoto();
     };
 
