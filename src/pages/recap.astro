@@ -114,6 +114,11 @@ const fallGroups = mergedBands.map((g, n) => ({
   photos: g.photos,
 }));
 const PHOTO_COUNT = fallGroups.reduce((n, g) => n + g.photos.length, 0);
+// 影片播完後，原本放影片的區塊改放緩慢漂移的照片牆（均勻取樣 30 張，分 5 欄）
+const endAll = fallGroups.flatMap((g) => g.photos);
+const endStep = Math.max(1, Math.floor(endAll.length / 30));
+const endPhotos = Array.from({ length: 30 }, (_, i) => endAll[Math.min(endAll.length - 1, i * endStep)]);
+const endCols = [0, 1, 2, 3, 4].map((c) => endPhotos.filter((_, i) => i % 5 === c));
 // 下一屆工作人員招募表單；有網址後填在這裡
 const JOIN_FORM_URL = '';
 const posters = Array.from({ length: 18 }, (_, i) => `poster-${String(i + 1).padStart(2, '0')}`);
@@ -223,8 +228,31 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     </div>
 
     <div class="stage__expo">
+      <div class="stage__endbg" data-endbg aria-hidden="true">
+        {
+          endCols.map((col) => (
+            <ul>
+              {col.map((id) => (
+                <li>
+                  <img data-src={`${base}/recap/all/thumb/${id}.webp`} alt="" decoding="async" />
+                </li>
+              ))}
+            </ul>
+          ))
+        }
+      </div>
       <div class="stage__finale" data-finale>
         <p class="stage__finale-title">接著，往下看那天的現場</p>
+        <dl class="stage__stats">
+          {
+            [...stats.slice(0, 3), { label: '現場照片', n: PHOTO_COUNT, unit: '張' }].map((st) => (
+              <div>
+                <dd>{st.n}<small>{st.unit}</small></dd>
+                <dt>{st.label}</dt>
+              </div>
+            ))
+          }
+        </dl>
         <div class="stage__finale-actions">
           <button type="button" data-replay>重看影片</button>
           <button type="button" data-down>往下　↓</button>
@@ -630,7 +658,13 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
           video.play().catch(() => {});
         }
       }
-      if (s === 'end') clearFx();
+      if (s === 'end') {
+        clearFx();
+        stage.querySelectorAll<HTMLImageElement>('[data-endbg] img[data-src]').forEach((im) => {
+          im.src = im.dataset.src ?? '';
+          delete im.dataset.src;
+        });
+      }
       window.dispatchEvent(new CustomEvent('recap:state', { detail: s }));
       syncSound();
     };
@@ -1806,7 +1840,69 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
   .stage[data-state='expo'] .stage__expo-label {
     opacity: 1;
   }
+  .stage__endbg {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    gap: 14px;
+    padding-inline: 14px;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 2.2s ease 0.4s;
+  }
+  .stage[data-state='end'] .stage__endbg {
+    opacity: 1;
+  }
+  .stage__endbg ul {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 14px;
+    align-content: start;
+    animation: endbg-drift 70s ease-in-out infinite alternate;
+  }
+  .stage__endbg ul:nth-child(even) {
+    margin-top: -22%;
+    animation-direction: alternate-reverse;
+    animation-duration: 84s;
+  }
+  .stage__endbg li {
+    aspect-ratio: 4 / 3;
+  }
+  .stage__endbg img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: brightness(0.42) saturate(0.8);
+    opacity: 0;
+    transition: opacity 1.4s ease;
+  }
+  .stage__endbg img[src] {
+    opacity: 1;
+  }
+  .stage__endbg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 52% 46% at 50% 50%, rgb(0 0 0 / 0.86), rgb(0 0 0 / 0.5) 62%, transparent 100%),
+      linear-gradient(to bottom, rgb(0 0 0 / 0.7), transparent 22%, transparent 78%, rgb(0 0 0 / 0.8));
+  }
+  @keyframes endbg-drift {
+    from {
+      translate: 0 0;
+    }
+    to {
+      translate: 0 -24%;
+    }
+  }
   .stage__finale {
+    position: relative;
+    z-index: 1;
     text-align: center;
     opacity: 0;
     transform: scale(0.92);
@@ -1826,6 +1922,59 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     font-size: var(--text-display);
     line-height: 1.05;
     letter-spacing: 0.04em;
+  }
+  .stage__stats {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: var(--space-5) var(--space-7);
+    margin: 0 0 var(--space-6);
+    padding: 0;
+  }
+  .stage__stats div {
+    display: grid;
+    gap: 0.15rem;
+    justify-items: center;
+    opacity: 0;
+    translate: 0 0.8rem;
+    transition:
+      opacity 0.9s ease,
+      translate 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .stage__stats dd {
+    margin: 0;
+    font-family: var(--font-sign);
+    font-weight: var(--weight-sign-heavy);
+    font-size: var(--text-3xl);
+    line-height: 1;
+  }
+  .stage__stats small {
+    margin-left: 0.2rem;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    letter-spacing: 0.1em;
+    color: rgb(255 255 255 / 0.75);
+  }
+  .stage__stats dt {
+    font-size: var(--text-sm);
+    letter-spacing: 0.16em;
+    color: rgb(255 255 255 / 0.7);
+  }
+  .stage[data-state='end'] .stage__stats div {
+    opacity: 1;
+    translate: 0 0;
+  }
+  .stage[data-state='end'] .stage__stats div:nth-child(1) {
+    transition-delay: 0.7s;
+  }
+  .stage[data-state='end'] .stage__stats div:nth-child(2) {
+    transition-delay: 0.85s;
+  }
+  .stage[data-state='end'] .stage__stats div:nth-child(3) {
+    transition-delay: 1s;
+  }
+  .stage[data-state='end'] .stage__stats div:nth-child(4) {
+    transition-delay: 1.15s;
   }
   .stage__finale-actions {
     display: flex;
@@ -1917,11 +2066,27 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
   .pin__guide.is-on {
     opacity: 1;
   }
-  .pin__guide::before {
+  .pin__guide,
+  .pin__finale {
+    overflow: hidden;
+    -webkit-backdrop-filter: blur(10px) brightness(0.62);
+    backdrop-filter: blur(10px) brightness(0.62);
+  }
+  .pin__guide {
+    background: radial-gradient(ellipse 70% 42% at 50% 50%, rgb(0 0 0 / 0.88), rgb(0 0 0 / 0.5) 62%, rgb(0 0 0 / 0.18) 100%);
+  }
+  /* 緩慢漂移的雙波源干涉紋，當作過場背景 */
+  .pin__guide::before,
+  .pin__finale::before {
     content: '';
     position: absolute;
-    inset: 0;
-    background: radial-gradient(ellipse 60% 34% at 50% 50%, rgb(0 0 0 / 0.88), rgb(0 0 0 / 0.55) 60%, transparent 100%);
+    inset: -20%;
+    background:
+      repeating-radial-gradient(circle at 34% 50%, transparent 0 24px, rgb(255 255 255 / 0.08) 24px 25px),
+      repeating-radial-gradient(circle at 66% 50%, transparent 0 24px, rgb(255 255 255 / 0.08) 24px 25px);
+    -webkit-mask-image: radial-gradient(ellipse at center, #000 10%, transparent 70%);
+    mask-image: radial-gradient(ellipse at center, #000 10%, transparent 70%);
+    animation: rings-drift 18s linear infinite;
   }
   .pin__guide strong,
   .pin__finale strong {
@@ -2139,7 +2304,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     font-size: var(--text-display);
     line-height: 1.1;
     letter-spacing: 0.04em;
-    background: rgb(0 0 0 / 0.72);
+    background: radial-gradient(ellipse 80% 60% at 50% 50%, rgb(0 0 0 / 0.86), rgb(0 0 0 / 0.66) 70%, rgb(0 0 0 / 0.5) 100%);
     opacity: 0;
     pointer-events: none;
     transition: opacity 1.2s ease;
@@ -2542,9 +2707,24 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     text-wrap: balance;
   }
   @media (max-width: 799px) {
-    .pin__guide strong,
-    .pin__finale strong,
+    .stage__endbg ul:nth-child(n + 4) {
+      display: none;
+    }
+    .stage__endbg li {
+      aspect-ratio: 3 / 4;
+    }
     .stage__finale-title {
+      font-size: 1.75rem;
+      padding-inline: var(--space-4);
+    }
+    .stage__stats {
+      gap: var(--space-4) var(--space-5);
+    }
+    .stage__stats dd {
+      font-size: var(--text-2xl);
+    }
+    .pin__guide strong,
+    .pin__finale strong {
       font-size: var(--text-3xl);
     }
     .pin__guide span,
@@ -2566,6 +2746,11 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    .stage__endbg ul,
+    .pin__guide::before,
+    .pin__finale::before {
+      animation: none;
+    }
     .stage__fx {
       display: none;
     }
