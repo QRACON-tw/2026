@@ -118,7 +118,7 @@ const PHOTO_COUNT = fallGroups.reduce((n, g) => n + g.photos.length, 0);
 const JOIN_FORM_URL = '';
 const posters = Array.from({ length: 18 }, (_, i) => `poster-${String(i + 1).padStart(2, '0')}`);
 // 瀑布用：15 張內容海報（不含封面、篇章頁、結語）
-// 封面固定第一張、最先浮上；第二張（PART 頁）不用；其餘 15 張內容海報隨機
+// 依海報編號順序排列：封面第一、其餘 03–17 依序；第二張（PART 頁）不用
 const fallPosters = [posters[0], ...posters.slice(2, 17)];
 const stats = [
   { label: '報名', n: 304, unit: '人' },
@@ -727,7 +727,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
       const groups: Item[] = photoData.groups;
       if (poster) {
         const ids = raw as string[];
-        items = [ids[0], ...shuffle(ids.slice(1))].map((id) => ({
+        items = ids.map((id) => ({
           src: `${base}/recap/posters/thumb/${id}.webp`,
           full: `${base}/recap/posters/full/${id}.webp`,
           ci: 0,
@@ -809,7 +809,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
           const tops = cells.map((c) => c.top);
           // 各欄進場時間錯開；海報再多留一段空檔，讓標題先獨自出現
           const lead = H * (poster ? 1.55 : 1) - (poster && ci === 0 ? 90 : 0); // 封面所在欄略提早，一定是最先浮上、最上面的一張
-          const off = H * (poster ? [0, 0.1, 0.18, 0.06] : [0, 0.22, 0.5, 0.12, 0.36, 0.06])[ci % (poster ? 4 : 6)];
+          const off = H * (poster ? [0, 0.06, 0.12, 0.18] : [0, 0.22, 0.5, 0.12, 0.36, 0.06])[ci % (poster ? 4 : 6)];
           // 離場也錯開：x 是提早走完的比例，和進場的 lead 一樣各欄不同
           const x = (poster ? [0.012, 0, 0.016, 0.006] : [0.014, 0.002, 0.01, 0.016, 0.004, 0.012, 0, 0.008])[ci % (poster ? 4 : 8)];
           cols.push({ el: ul, start: lead, off, travel: h + lead, imgs: imgEls, tops, hs, cis: cells.map((c) => c.it.ci), x });
