@@ -7,6 +7,7 @@ export const nav: NavItem[] = [
   { href: '/', label: '首頁' },
   { href: '/agenda/', label: '議程' },
   { href: '/venue/', label: '會場交通' },
+  { href: '/recap/', label: '回顧' },
   { href: '/about/', label: '關於' },
   { href: '/partners/', label: '夥伴' },
   { href: '/team/', label: '團隊' },
