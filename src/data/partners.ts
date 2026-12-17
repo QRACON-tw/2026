@@ -25,5 +25,5 @@ export const partners: PartnerLogo[] = [
   logo('BTQ', 'btq', 500, 161),
   logo('量子產業技術推動辦公室', 'qitpo', 720, 115),
   logo('亞洲大學 AI & Quantum Research Center', 'ai-quantum', 237, 300),
-  logo('臺灣大學 IBM 量子電腦中心', 'ntu-ibm', 823, 214),
+  logo('臺灣大學 IBM 量子電腦中心', 'ntu-ibm', 457, 153),
 ];
