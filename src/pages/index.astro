@@ -157,11 +157,19 @@ const structuredData = [buildEventStructuredData(siteUrl)];
               <span class="visually-hidden">（另開新分頁）</span>
             </Button>
           ) : (
-            <span class="tk-status">
-              {site.registration.status === 'closed' ? '報名已截止' : '報名資訊待公布'}
-            </span>
+            site.registration.status === 'closed' ? (
+              <Button href="/recap/" icon="arrow-right">
+                進入回顧
+              </Button>
+            ) : (
+              <span class="tk-status">報名資訊待公布</span>
+            )
           )}
-          <Button href="/agenda/" variant={registrationOpen ? 'line' : 'ink'} icon="arrow-right">
+          <Button
+            href="/agenda/"
+            variant={registrationOpen || site.registration.status === 'closed' ? 'line' : 'ink'}
+            icon="arrow-right"
+          >
             看議程
           </Button>
         </div>
@@ -317,9 +325,13 @@ const structuredData = [buildEventStructuredData(siteUrl)];
             <span class="visually-hidden">（另開新分頁）</span>
           </Button>
         ) : (
-          <span class="tk-status">
-            {site.registration.status === 'closed' ? '報名已截止' : '報名資訊待公布'}
-          </span>
+          site.registration.status === 'closed' ? (
+            <Button href="/recap/" icon="arrow-right">
+              進入回顧
+            </Button>
+          ) : (
+            <span class="tk-status">報名資訊待公布</span>
+          )
         )
       }
     </div>
