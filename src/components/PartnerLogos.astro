@@ -6,29 +6,41 @@ interface Props {
   headingLevel?: 'h2' | 'h3';
 }
 const { headingLevel: Heading = 'h3' } = Astro.props;
-const groups = [
-  { id: 'organizers', title: '主辦單位', items: organizers },
-  { id: 'co', title: '協辦單位', items: coOrganizers },
-  { id: 'partners', title: '合作夥伴', items: partners },
+const tiers = [
+  { id: 'organizers', en: 'ORGANIZER', title: '主辦單位', items: organizers },
+  { id: 'co', en: 'CO-ORGANIZERS', title: '協辦單位', items: coOrganizers },
+  { id: 'partners', en: 'PARTNERS', title: '合作夥伴', items: partners },
 ];
 ---
 
-<div class="logos">
+<div class="tiers">
   {
-    groups.map((g) => (
-      <section class={`logos__group logos__group--${g.id}`} aria-labelledby={`logos-${g.id}`}>
-        <Heading class="logos__title" id={`logos-${g.id}`}>{g.title}</Heading>
-        <ul class="logos__list">
-          {g.items.map((p) => (
+    tiers.map((t) => (
+      <section class={`tier tier--${t.id}`} aria-labelledby={`tier-${t.id}`}>
+        <header class="tier__head">
+          <p class="tier__en" aria-hidden="true">{t.en}</p>
+          <Heading class="tier__title" id={`tier-${t.id}`}>{t.title}</Heading>
+          <p class="tier__count" aria-label={`共 ${t.items.length} 個`}>
+            {String(t.items.length).padStart(2, '0')}
+          </p>
+        </header>
+        <ul class="tier__grid">
+          {t.items.map((p) => (
             <li>
-              <img
-                src={sitePath(`/${p.logo}`)}
-                alt={p.name}
-                width={p.width}
-                height={p.height}
-                loading="lazy"
-                decoding="async"
-              />
+              <figure>
+                <div class="tier__logo">
+                  <img
+                    src={sitePath(`/${p.logo}`)}
+                    alt={p.name}
+                    width={p.width}
+                    height={p.height}
+                    loading="lazy"
+                    decoding="async"
+                    style={`--ar: ${(p.width / p.height).toFixed(3)}`}
+                  />
+                </div>
+                <figcaption>{p.name}</figcaption>
+              </figure>
             </li>
           ))}
         </ul>
@@ -38,61 +50,155 @@ const groups = [
 </div>
 
 <style>
-  .logos {
+  .tiers {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-    gap: var(--space-8) var(--gutter);
-    align-items: start;
+    gap: var(--space-8);
   }
-  .logos__group--partners {
-    grid-column: 1 / -1;
+
+  .tier {
+    display: grid;
+    grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr);
+    gap: var(--space-5) var(--gutter);
+    padding-top: var(--space-4);
+    border-top: var(--rule-heavy) solid var(--color-ink);
   }
-  .logos__title {
-    margin: 0 0 var(--space-4);
-    padding-left: var(--space-3);
-    border-left: var(--rule-heavy) solid var(--color-ink);
-    font-size: var(--text-xl);
+
+  .tier__head {
+    display: grid;
+    align-content: start;
+    gap: var(--space-1);
+  }
+
+  .tier__en {
+    margin: 0;
+    color: var(--color-ink-soft);
+    font-family: var(--font-sign);
+    font-weight: var(--weight-sign);
+    font-size: var(--text-xs);
+    letter-spacing: 0.16em;
+  }
+
+  .tier__title {
+    margin: 0;
+    font-size: var(--text-2xl);
     line-height: 1.1;
   }
-  .logos__list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-4);
+
+  .tier__count {
+    margin: var(--space-2) 0 0;
+    font-family: var(--font-sign);
+    font-weight: var(--weight-sign-heavy);
+    font-size: var(--text-3xl);
+    line-height: 1;
+    color: var(--color-ink);
+    opacity: 0.18;
+  }
+
+  .tier__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     margin: 0;
     padding: 0;
     list-style: none;
+    border-top: var(--rule-hair) solid var(--grid-line);
+    border-left: var(--rule-hair) solid var(--grid-line);
+    --grid-line: rgb(0 0 0 / 0.28);
   }
-  .logos__list li {
+
+  .tier__grid li {
     display: block;
+    min-width: 0;
+    border-right: var(--rule-hair) solid var(--grid-line);
+    border-bottom: var(--rule-hair) solid var(--grid-line);
   }
-  .logos__list img {
+
+  .tier__grid figure {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    height: 100%;
+    margin: 0;
+  }
+
+  .tier__logo {
+    display: grid;
+    place-items: center;
+    min-height: 8.5rem;
+    padding: var(--space-5) var(--space-5) var(--space-3);
+  }
+
+  .tier__logo img {
     display: block;
+    width: auto;
     height: auto;
-    border-radius: var(--radius-chip);
+    max-width: min(100%, 15rem);
+    /* 橫向 logo 依寬度限制，直式 logo 依高度限制，視覺面積才接近 */
+    max-height: min(6.5rem, 15rem / var(--ar));
   }
-  .logos__group--organizers .logos__list img,
-  .logos__group--co .logos__list img {
-    width: min(100%, 17.5rem);
+
+  .tier__grid figcaption {
+    padding: 0 var(--space-4) var(--space-3);
+    color: var(--color-ink-soft);
+    font-size: var(--text-xs);
+    line-height: 1.4;
+    text-align: center;
+    text-wrap: balance;
   }
-  .logos__group--partners .logos__list img {
-    width: 14rem;
+
+  /* 主辦只有一個，放大一點 */
+  .tier--organizers .tier__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  @media (max-width: 47.99rem) {
-    .logos {
-      grid-template-columns: 1fr;
-    }
-    .logos__list {
-      gap: var(--space-3);
-    }
-    .logos__group--co .logos__list img {
-      width: min(100%, 17.5rem);
-    }
-    .logos__group--partners .logos__list {
-      display: grid;
+  .tier--organizers .tier__logo img {
+    max-width: min(100%, 17rem);
+  }
+
+  @media (max-width: 63.99rem) {
+    .tier__grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .logos__group--partners .logos__list img {
-      width: 100%;
+    .tier--organizers .tier__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 47.99rem) {
+    .tiers {
+      gap: var(--space-7);
+    }
+    .tier {
+      grid-template-columns: 1fr;
+    }
+    .tier__head {
+      grid-template-columns: auto 1fr auto;
+      align-items: baseline;
+      gap: var(--space-3);
+    }
+    .tier__en {
+      order: 3;
+      grid-column: 1 / -1;
+      order: 0;
+    }
+    .tier__head {
+      grid-template-columns: 1fr auto;
+    }
+    .tier__en {
+      grid-column: 1 / -1;
+    }
+    .tier__count {
+      margin: 0;
+      font-size: var(--text-2xl);
+    }
+    .tier--organizers .tier__grid,
+    .tier--co .tier__grid {
+      grid-template-columns: 1fr;
+    }
+    .tier__logo {
+      min-height: 6.5rem;
+      padding: var(--space-4) var(--space-4) var(--space-2);
+    }
+    .tier__logo img {
+      max-width: min(100%, 14rem);
+      max-height: min(5rem, 14rem / var(--ar));
     }
   }
 </style>
