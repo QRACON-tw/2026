@@ -39,7 +39,6 @@ const tiers = [
                     style={`--ar: ${(p.width / p.height).toFixed(3)}`}
                   />
                 </div>
-                <figcaption>{p.name}</figcaption>
               </figure>
             </li>
           ))}
@@ -52,7 +51,7 @@ const tiers = [
 <style>
   .tiers {
     display: grid;
-    gap: var(--space-8);
+    gap: var(--space-6);
   }
 
   .tier {
@@ -100,7 +99,7 @@ const tiers = [
     margin: 0;
     padding: 0;
     list-style: none;
-    gap: var(--space-4) var(--space-2);
+    gap: var(--space-2);
   }
 
   .tier__grid li {
@@ -110,7 +109,6 @@ const tiers = [
 
   .tier__grid figure {
     display: grid;
-    grid-template-rows: 1fr auto;
     height: 100%;
     margin: 0;
   }
@@ -118,8 +116,8 @@ const tiers = [
   .tier__logo {
     display: grid;
     place-items: center;
-    min-height: 8.5rem;
-    padding: var(--space-5) var(--space-5) var(--space-3);
+    min-height: 6.5rem;
+    padding: var(--space-3) var(--space-4);
   }
 
   .tier__logo img {
@@ -129,15 +127,6 @@ const tiers = [
     max-width: min(100%, 15rem);
     /* 橫向 logo 依寬度限制，直式 logo 依高度限制，視覺面積才接近 */
     max-height: min(6.5rem, 15rem / var(--ar));
-  }
-
-  .tier__grid figcaption {
-    padding: 0 var(--space-4) var(--space-3);
-    color: var(--color-ink-soft);
-    font-size: var(--text-xs);
-    line-height: 1.4;
-    text-align: center;
-    text-wrap: balance;
   }
 
   /* 主辦只有一個，放大一點 */
@@ -159,7 +148,7 @@ const tiers = [
 
   @media (max-width: 47.99rem) {
     .tiers {
-      gap: var(--space-7);
+      gap: var(--space-5);
     }
     .tier {
       grid-template-columns: 1fr;
@@ -189,8 +178,8 @@ const tiers = [
       grid-template-columns: 1fr;
     }
     .tier__logo {
-      min-height: 6.5rem;
-      padding: var(--space-4) var(--space-4) var(--space-2);
+      min-height: 5rem;
+      padding: var(--space-2) var(--space-3);
     }
     .tier__logo img {
       max-width: min(100%, 14rem);
