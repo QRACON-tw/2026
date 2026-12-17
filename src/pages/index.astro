@@ -3,6 +3,7 @@ import { Picture } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import HeroField from '../components/hero/HeroField.astro';
 import Ticket from '../components/Ticket.astro';
+import PartnerLogos from '../components/PartnerLogos.astro';
 import Stamp from '../components/Stamp.astro';
 import Button from '../components/Button.astro';
 import FlapText from '../components/FlapText.astro';
@@ -343,33 +344,10 @@ const structuredData = [buildEventStructuredData(siteUrl)];
 
   <section class="partners wrap" aria-labelledby="partners-title">
     <h2 class="section-title" id="partners-title">
-      指導與贊助
+      主辦與合作夥伴
     </h2>
-    <dl class="partners__list">
-      <div class="partners__row">
-        <dt>指導單位</dt>
-        <dd>
-          <span class="plate">{site.advisor}</span>
-        </dd>
-      </div>
-      <div class="partners__row">
-        <dt>主辦單位</dt>
-        <dd>
-          {site.organizers ? site.organizers.join('、') : <Stamp label="待確認" tilt={false} />}
-        </dd>
-      </div>
-      <div class="partners__row">
-        <dt>贊助夥伴</dt>
-        <dd>
-          <Stamp label="招募中" tilt={false} />
-        </dd>
-      </div>
-    </dl>
-    <div class="partners__cta">
-      <p>想一起支持學生辦的量子年會？贊助方案正在整理。</p>
-      <Button href="/sponsors/" variant="line" icon="arrow-right">
-        贊助方案
-      </Button>
+    <div class="partners__logos">
+      <PartnerLogos />
     </div>
   </section>
 </BaseLayout>
@@ -808,44 +786,10 @@ const structuredData = [buildEventStructuredData(siteUrl)];
     grid-column: 8 / span 5;
   }
 
-  .partners__list {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-5) var(--gutter);
+  .partners__logos {
     margin-top: var(--space-6);
     padding-top: var(--space-5);
     border-top: var(--rule-heavy) solid var(--color-ink);
-  }
-
-  .partners__row dt {
-    color: var(--color-ink-soft);
-    font-size: var(--text-sm);
-  }
-
-  .partners__row dd {
-    margin: var(--space-2) 0 0;
-  }
-
-  .plate {
-    display: inline-block;
-    padding: var(--space-2) var(--space-4);
-    border: var(--rule-mid) solid var(--color-ink);
-    border-radius: var(--radius-chip);
-    font-family: var(--font-sign);
-    font-weight: var(--weight-sign-heavy);
-    font-size: var(--text-xl);
-    letter-spacing: 0.03em;
-  }
-
-  .partners__cta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    margin-top: var(--space-7);
-    padding-top: var(--space-5);
-    border-top: var(--rule-hair) solid var(--color-ink);
   }
 
   @media (max-width: 71.99rem) {
@@ -917,10 +861,6 @@ const structuredData = [buildEventStructuredData(siteUrl)];
     .venue :global(.venue__sign),
     .venue__modes {
       grid-column: 1 / -1;
-    }
-
-    .partners__list {
-      grid-template-columns: 1fr;
     }
 
     .board__table td,

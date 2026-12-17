@@ -5,7 +5,7 @@ export interface TicketRow {
 }
 
 export interface TicketGroup {
-  id: 'online' | 'free' | 'door' | 'sponsor';
+  id: 'online' | 'free' | 'door';
   name: string;
   note?: string;
   rows: TicketRow[];
@@ -48,16 +48,6 @@ export const ticketGroups: TicketGroup[] = [
     name: '現場購票',
     note: '活動報名截止後，依售票情況決定是否開放',
     rows: [{ name: '現場票', price: 220 }],
-  },
-  {
-    id: 'sponsor',
-    name: '贊助票',
-    note: '憑票券於報到處領取 QRACON 紀念品',
-    rows: [
-      { name: '黃金贊助', price: 1000 },
-      { name: '白金贊助', price: 3000 },
-      { name: '鑽石贊助', price: 5000 },
-    ],
   },
 ];
 

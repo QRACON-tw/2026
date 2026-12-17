@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import cat from '../assets/brand/schrodinger-cat-leaping.png';
 import { nav } from '../data/nav';
 import { site } from '../data/site';
+import { coOrganizers } from '../data/partners';
 import Stamp from './Stamp.astro';
 import { sitePath } from '../utils/paths';
 
@@ -55,6 +56,10 @@ const links = nav.filter((item) => item.href !== '/');
         <dd>
           {site.organizers ? site.organizers.join('、') : <Stamp label="待確認" tilt={false} />}
         </dd>
+      </div>
+      <div>
+        <dt>協辦單位</dt>
+        <dd>{coOrganizers.map((p) => p.name).join('、')}</dd>
       </div>
       <div>
         <dt>聯絡信箱</dt>

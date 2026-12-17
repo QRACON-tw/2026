@@ -5,11 +5,15 @@ import RowTable from '../components/RowTable.astro';
 import type { Row } from '../components/RowTable.astro';
 import Stamp from '../components/Stamp.astro';
 import { site } from '../data/site';
+import { coOrganizers, partners } from '../data/partners';
 import { buildBreadcrumbStructuredData } from '../utils/seo';
+import { sitePath } from '../utils/paths';
 
 const orgRows: Row[] = [
   { label: '指導單位', value: site.advisor },
   { label: '主辦單位', value: site.organizers?.join('、') ?? null, stamp: '待確認' },
+  { label: '協辦單位', value: coOrganizers.map((p) => p.name).join('、') },
+  { label: '合作夥伴', value: partners.map((p) => p.name).join('、'), href: sitePath('/partners/') },
   {
     label: '聯絡信箱',
     value: site.contactEmail,

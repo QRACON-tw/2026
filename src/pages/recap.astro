@@ -108,11 +108,25 @@ const fallGroups = mergedBands.map((g, n) => ({
     n === 0
       ? '報到、場佈與展區'
       : g.names.length === 1
-        ? g.names[0].join('　·　')
-        : g.names.map((nm) => nm[0]).join('　·　'),
+        ? g.names[0].join(' · ')
+        : g.names.map((nm) => nm[0]).join(' · '),
   who: '',
   photos: g.photos,
 }));
+// 照片放大檢視的說明：以每張照片實際所屬資料夾（議程）為準，不用合併後的段落標題
+const photoLabels: string[] = [];
+const photoLabelIdx: Record<string, number> = {};
+Object.keys(catNames).forEach((k) => {
+  const lab = cleanName(k).join(' · ');
+  let li = photoLabels.indexOf(lab);
+  if (li < 0) li = photoLabels.push(lab) - 1;
+  ((photoIndex as Record<string, number[]>)[k] ?? []).forEach((n) => (photoLabelIdx[idOf(n)] = li));
+});
+const fallData = {
+  groups: fallGroups.map((g) => ({ ...g, labs: g.photos.map((id) => photoLabelIdx[id] ?? -1) })),
+  dims: photoDims,
+  labels: photoLabels,
+};
 const PHOTO_COUNT = fallGroups.reduce((n, g) => n + g.photos.length, 0);
 // 影片播完後，原本放影片的區塊改放緩慢漂移的照片牆（均勻取樣 30 張，分 5 欄）
 const endAll = fallGroups.flatMap((g) => g.photos);
@@ -267,7 +281,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     aria-label="那天的現場"
     data-pin="photos"
     data-base={base}
-    data-fall={JSON.stringify({ groups: fallGroups, dims: photoDims })}
+    data-fall={JSON.stringify(fallData)}
   >
     <div class="pin__stage">
       <div class="pin__cols" data-cols></div>
@@ -330,7 +344,9 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     </div>
   </section>
 
-  <p class="auto-hint" data-auto-hint aria-hidden="true">自動播放中　·　點一下或捲動即可手動</p>
+  <p class="auto-hint" data-auto-hint aria-hidden="true">
+    <span>自動播放中</span><span class="auto-hint__more">　·　點一下或捲動即可手動</span><span class="auto-hint__short">　·　輕點停止</span>
+  </p>
 
   <dialog class="recap-dialog" aria-label="放大檢視">
     <div class="viewer__stage" data-viewer-stage>
@@ -351,10 +367,62 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     </div>
     <p class="viewer__sub" data-viewer-sub aria-live="polite"></p>
   </dialog>
+
+  <dialog class="phone-note" data-phone-note aria-labelledby="phone-note-title">
+    <p class="phone-note__kicker">QRACON 2026 回顧</p>
+    <h2 id="phone-note-title" class="phone-note__title">閉幕影片<wbr />請用電腦觀看</h2>
+    <p class="phone-note__body">
+      影片約五分鐘，用電腦看最完整。<br />手機版保留<strong>現場照片</strong>與<strong>量子進程展海報</strong>，可以直接往下看。
+    </p>
+    <div class="phone-note__actions">
+      <button type="button" class="phone-note__copy" data-phone-copy>複製網址，改用電腦開</button>
+      <button type="button" class="phone-note__go" data-phone-go>先看照片與海報</button>
+    </div>
+  </dialog>
 </BaseLayout>
 
 <script>
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 手機（含橫放）不播影片：只看照片與海報。CSS 用同一條件隱藏影片區
+  const PHONE = window.matchMedia('(max-width: 799px), (hover: none) and (pointer: coarse) and (max-height: 500px)').matches;
+  if (PHONE) document.documentElement.classList.add('recap-phone');
+
+  /* ───────── 手機：封面＋「影片請用電腦看」提示 ───────── */
+  (() => {
+    if (!PHONE) return;
+    const note = document.querySelector<HTMLDialogElement>('[data-phone-note]');
+    const enter = document.querySelector<HTMLButtonElement>('[data-enter]');
+    if (enter) {
+      enter.textContent = '往下看照片　↓';
+      enter.addEventListener('click', () => {
+        document.getElementById('fall')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+      });
+    }
+    if (!note) return;
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem('recap-phone-note') === '1';
+    } catch {}
+    const close = () => {
+      try {
+        sessionStorage.setItem('recap-phone-note', '1');
+      } catch {}
+      note.close();
+    };
+    note.querySelector('[data-phone-go]')?.addEventListener('click', close);
+    const copy = note.querySelector<HTMLButtonElement>('[data-phone-copy]');
+    copy?.addEventListener('click', async () => {
+      const url = location.href.split('#')[0];
+      try {
+        if (navigator.share) await navigator.share({ url, title: 'QRACON 2026 回顧' });
+        else await navigator.clipboard.writeText(url);
+        copy.textContent = navigator.share ? '已送出，請在電腦開啟' : '已複製，請貼到電腦的瀏覽器';
+      } catch {
+        copy.textContent = '請手動複製網址列';
+      }
+    });
+    if (!seen) window.setTimeout(() => note.showModal(), 700);
+  })();
 
   /* ───────── 開場：量子混亂 → 坍縮成照片 ───────── */
   (() => {
@@ -510,7 +578,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     const stage = document.querySelector<HTMLElement>('[data-stage]');
     const fx = stage?.querySelector<HTMLElement>('[data-fx]');
     const video = stage?.querySelector<HTMLVideoElement>('[data-video]');
-    if (!stage || !fx || !video) return;
+    if (!stage || !fx || !video || PHONE) return;
 
     const base = stage.dataset.base ?? '';
     const chapters: { t: number; title: string; who: string; photos: string[]; bt: [number, number] | null }[] = JSON.parse(stage.dataset.chapters ?? '[]');
@@ -804,21 +872,23 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     new IntersectionObserver(
       ([e]) => {
         if (state !== 'film') return;
-        if (!e.isIntersecting && !video.paused) {
+        // isIntersecting 只要露出一個像素就是 true，要用露出比例判斷「有沒有在看」
+        const watching = e.intersectionRatio >= 0.3;
+        if (!watching && !video.paused) {
           resume = true;
           video.pause();
-        } else if (e.isIntersecting && resume) {
+        } else if (watching && resume) {
           resume = false;
           void video.play();
         }
       },
-      { threshold: 0.3 },
+      { threshold: [0, 0.3, 0.6, 1] },
     ).observe(stage);
   })();
 
   /* ───────── 瀑布：視窗固定，捲動推動畫面 ───────── */
   (() => {
-    type Item = { title?: string; who?: string; photos: string[] };
+    type Item = { title?: string; who?: string; photos: string[]; labs?: number[] };
     const shuffle = <T,>(a: T[]) => {
       const r = [...a];
       for (let i = r.length - 1; i > 0; i--) {
@@ -836,11 +906,11 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
       if (!holder || !stage) return;
       const base = pin.dataset.base ?? '';
       const raw = JSON.parse(pin.dataset.fall ?? '[]');
-      const photoData: { groups: Item[]; dims: number[] } = poster ? { groups: [], dims: [] } : raw;
+      const photoData: { groups: Item[]; dims: number[]; labels: string[] } = poster ? { groups: [], dims: [], labels: [] } : raw;
       const ratioOf = (id: string) => photoData.dims[Number(id.slice(1)) - 1] || 0.667;
 
       // 照片：依場次排成時間順序；海報：隨機順序
-      let items: { src: string; full: string; ci: number; r: number }[];
+      let items: { src: string; full: string; ci: number; r: number; sub: string }[];
       const groups: Item[] = photoData.groups;
       if (poster) {
         const ids = raw as string[];
@@ -849,14 +919,16 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
           full: `${base}/recap/posters/full/${id}.webp`,
           ci: 0,
           r: 2575 / 1822,
+          sub: '量子進程展 · 一步步走向量子的計算',
         }));
       } else {
         items = groups.flatMap((g, ci) =>
-          g.photos.map((id) => ({
+          g.photos.map((id, k) => ({
             src: `${base}/recap/all/thumb/${id}.webp`,
             full: `${base}/recap/all/full/${id}.webp`,
             ci,
             r: ratioOf(id),
+            sub: photoData.labels[g.labs?.[k] ?? -1] ?? g.title ?? '',
           })),
         );
       }
@@ -910,7 +982,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
             btn.type = 'button';
             btn.dataset.open = cell.it.full;
             btn.dataset.label = poster ? '量子進程展海報' : '現場照片';
-            btn.dataset.sub = poster ? '量子進程展　·　一步步走向量子的計算' : (groups[cell.it.ci]?.title ?? '');
+            btn.dataset.sub = cell.it.sub;
             const img = document.createElement('img');
             img.dataset.src = cell.it.src; // 依捲動位置提前載入，避免快速捲動時露出黑底
             img.alt = poster ? '量子進程展海報' : '現場照片';
@@ -2753,6 +2825,176 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
     }
     .stage__fx {
       display: none;
+    }
+  }
+  /* ───────── 手機：影片請用電腦看的提示 ───────── */
+  .phone-note {
+    width: min(22rem, calc(100vw - 2rem));
+    margin: auto;
+    padding: var(--space-5);
+    border: 2px solid var(--color-ink);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    box-shadow: 0.35rem 0.35rem 0 var(--color-ink);
+    max-height: calc(100svh - 1.5rem);
+    overflow-y: auto;
+  }
+  @media (max-height: 500px) {
+    .phone-note {
+      width: min(34rem, calc(100vw - 2rem));
+      padding: var(--space-4);
+    }
+    .phone-note__body {
+      margin-bottom: var(--space-3);
+    }
+    .phone-note__actions {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .phone-note::backdrop {
+    background: rgb(0 0 0 / 0.78);
+  }
+  .phone-note__kicker {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-sm);
+    letter-spacing: 0.14em;
+    color: var(--color-ink-soft);
+  }
+  .phone-note__title {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-2xl);
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .phone-note__body {
+    margin: 0 0 var(--space-5);
+    line-height: 1.7;
+    text-wrap: pretty;
+  }
+  .phone-note__actions {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .phone-note__actions button {
+    min-height: 2.9rem;
+    padding: var(--space-2) var(--space-4);
+    border: 2px solid var(--color-ink);
+    font: inherit;
+    font-weight: var(--weight-bold);
+    cursor: pointer;
+  }
+  .phone-note__go {
+    background: var(--color-ink);
+    color: var(--color-white);
+  }
+  .phone-note__copy {
+    background: transparent;
+    color: var(--color-ink);
+  }
+  .auto-hint__short {
+    display: none;
+  }
+
+  /* ───────── 手機版面（不含影片）───────── */
+  :global(html.recap-phone) {
+    overscroll-behavior-y: none; /* 拉到最上／最下不露出白底 */
+  }
+  @media (max-width: 799px), (hover: none) and (pointer: coarse) {
+    /* 放大檢視：只留雙指縮放與拖移，不放加減按鈕 */
+    .viewer__tools {
+      display: none;
+    }
+  }
+  @media (max-width: 799px) {
+    .hero__copy {
+      padding: var(--space-7) var(--space-4) var(--space-8);
+    }
+    .hero__title {
+      font-size: clamp(2.4rem, 11vw, 3rem);
+    }
+    .hero__line {
+      font-size: var(--text-lg);
+      line-height: 1.55;
+      text-wrap: pretty;
+    }
+    .hero__year {
+      margin-right: var(--space-2);
+    }
+    .hero__line strong {
+      white-space: nowrap;
+    }
+    .hero__stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-4) var(--space-5);
+    }
+    .auto-hint {
+      top: 4.4rem;
+      max-width: calc(100vw - 1.5rem);
+      padding: 0.3rem 0.75rem;
+      font-size: 0.8125rem;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+    .auto-hint__more {
+      display: none;
+    }
+    .auto-hint__short {
+      display: inline;
+    }
+    .pin__caption {
+      padding-inline: var(--space-4);
+      bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+    }
+    .pin__caption strong {
+      font-size: var(--text-xl);
+      line-height: 1.35;
+      text-wrap: balance;
+    }
+    .pin__guide,
+    .pin__finale {
+      padding-inline: var(--space-4);
+    }
+    .pin__guide strong,
+    .pin__finale strong {
+      font-size: clamp(1.75rem, 8vw, 2.25rem);
+      letter-spacing: 0.04em;
+      text-wrap: balance;
+    }
+    .pin__guide span,
+    .pin__finale span {
+      font-size: var(--text-base);
+      letter-spacing: 0.06em;
+    }
+    .join {
+      min-height: 100lvh; /* 網址列收起時視窗變高，不讓下面的頁尾從底部露出 */
+      padding-inline: var(--space-4);
+    }
+    .join__title {
+      font-size: clamp(2.6rem, 14vw, 3.6rem);
+    }
+    .join__lede {
+      text-wrap: balance;
+    }
+    .join__btn {
+      max-width: 100%;
+      padding-inline: var(--space-4);
+      white-space: nowrap;
+    }
+    .viewer__stage {
+      padding: 3.4rem 0.5rem 5rem;
+    }
+    .recap-dialog img {
+      max-width: calc(100vw - 1rem);
+      max-height: calc(100svh - 8.4rem);
+    }
+    .viewer__sub {
+      bottom: calc(1.1rem + env(safe-area-inset-bottom, 0px));
+      padding-inline: var(--space-4);
+      font-size: var(--text-base);
+      line-height: 1.5;
+      letter-spacing: 0.04em;
+      text-wrap: balance;
     }
   }
 </style>

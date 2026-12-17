@@ -1,0 +1,98 @@
+---
+import { organizers, coOrganizers, partners } from '../data/partners';
+import { sitePath } from '../utils/paths';
+
+interface Props {
+  headingLevel?: 'h2' | 'h3';
+}
+const { headingLevel: Heading = 'h3' } = Astro.props;
+const groups = [
+  { id: 'organizers', title: '主辦單位', items: organizers },
+  { id: 'co', title: '協辦單位', items: coOrganizers },
+  { id: 'partners', title: '合作夥伴', items: partners },
+];
+---
+
+<div class="logos">
+  {
+    groups.map((g) => (
+      <section class={`logos__group logos__group--${g.id}`} aria-labelledby={`logos-${g.id}`}>
+        <Heading class="logos__title" id={`logos-${g.id}`}>{g.title}</Heading>
+        <ul class="logos__list">
+          {g.items.map((p) => (
+            <li>
+              <img
+                src={sitePath(`/${p.logo}`)}
+                alt={p.name}
+                width={p.width}
+                height={p.height}
+                loading="lazy"
+                decoding="async"
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .logos {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: var(--space-8) var(--gutter);
+    align-items: start;
+  }
+  .logos__group--partners {
+    grid-column: 1 / -1;
+  }
+  .logos__title {
+    margin: 0 0 var(--space-4);
+    padding-left: var(--space-3);
+    border-left: var(--rule-heavy) solid var(--color-ink);
+    font-size: var(--text-xl);
+    line-height: 1.1;
+  }
+  .logos__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .logos__list li {
+    display: block;
+  }
+  .logos__list img {
+    display: block;
+    height: auto;
+    border-radius: var(--radius-chip);
+  }
+  .logos__group--organizers .logos__list img,
+  .logos__group--co .logos__list img {
+    width: min(100%, 17.5rem);
+  }
+  .logos__group--partners .logos__list img {
+    width: 14rem;
+  }
+  @media (max-width: 47.99rem) {
+    .logos {
+      grid-template-columns: 1fr;
+    }
+    .logos__list {
+      gap: var(--space-3);
+    }
+    .logos__group--co .logos__list img {
+      width: min(100%, 17.5rem);
+    }
+    .logos__group--partners .logos__list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .logos__group--partners .logos__list img {
+      width: 100%;
+    }
+  }
+</style>

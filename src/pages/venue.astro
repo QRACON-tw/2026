@@ -570,6 +570,57 @@ const structuredData = [buildBreadcrumbStructuredData(breadcrumbs, siteUrl)];
 
   }
 
+  /* 手機：場地表改成一張張卡片，不用左右滑 */
+  @media (max-width: 39.99rem) {
+    .venue-page__rooms {
+      overflow-x: visible;
+    }
+    .rooms-table,
+    .rooms-table tbody {
+      display: block;
+      min-width: 0;
+    }
+    .rooms-table caption {
+      display: block;
+      width: 100%;
+    }
+    .rooms-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .rooms-table tbody tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: var(--space-1) var(--space-3);
+      padding: var(--space-3) 0;
+      border-bottom: var(--rule-hair) solid var(--color-ink);
+    }
+    .rooms-table tbody th,
+    .rooms-table td {
+      padding: 0;
+      border: 0;
+      white-space: normal;
+    }
+    .rooms-table tbody th {
+      font-size: var(--text-lg);
+    }
+    .rooms-table td.tnum {
+      align-self: center;
+      justify-self: end;
+    }
+    .rooms-table td:nth-child(3),
+    .rooms-table td:nth-child(4) {
+      grid-column: 1 / -1;
+    }
+    .rooms-table td:nth-child(4) {
+      color: var(--color-ink-soft);
+      font-size: var(--text-sm);
+    }
+  }
+
   @media (max-width: 47.99rem) {
     .venue-page :global(.venue-page__sign),
     .venue-page__map {

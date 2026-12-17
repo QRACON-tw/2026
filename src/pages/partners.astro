@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHead from '../components/PageHead.astro';
+import PartnerLogos from '../components/PartnerLogos.astro';
+import { buildBreadcrumbStructuredData } from '../utils/seo';
+
+const breadcrumbs = [
+  { label: '首頁', href: '/' },
+  { label: '合作夥伴', href: '/partners/' },
+];
+const siteUrl = Astro.site ?? new URL(Astro.url.origin);
+const structuredData = [buildBreadcrumbStructuredData(breadcrumbs, siteUrl)];
+---
+
+<BaseLayout
+  title="合作夥伴"
+  description="QRACON 2026 學生量子電腦年會的主辦單位、協辦單位與合作夥伴。"
+  structuredData={structuredData}
+>
+  <PageHead
+    title="合作夥伴"
+    lede="QRACON 是學生辦的年會，謝謝每一個單位一起把量子帶到南部。"
+    breadcrumbs={breadcrumbs}
+  />
+
+  <div class="wrap">
+    <PartnerLogos headingLevel="h2" />
+  </div>
+</BaseLayout>

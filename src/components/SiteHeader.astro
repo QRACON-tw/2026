@@ -229,11 +229,19 @@ const path = Astro.url.pathname;
       display: inline-flex;
     }
 
+    /* 展開時浮在內容上方，不把整頁往下推；選單過長時自己捲動 */
     .route {
       display: none;
-      flex-basis: 100%;
+      position: absolute;
+      inset-inline: 0;
+      top: 100%;
       margin: 0;
-      padding-block: var(--space-2) var(--space-5);
+      padding: var(--space-2) var(--gutter) var(--space-5);
+      background: var(--color-paper);
+      border-bottom: var(--rule-heavy) solid var(--color-ink);
+      max-height: calc(100svh - 4.25rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
     }
 
     .site-header[data-open] .route {
