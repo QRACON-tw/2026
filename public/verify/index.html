@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>驗證編號查詢｜QRACON 2026</title>
+  <meta name="description" content="輸入 QRACON 2026 證明文件上的 6 碼驗證編號，確認這份文件是否由主辦單位發出。">
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <img class="wordmark" src="assets/wordmark.png" alt="QRACON 2026" width="240" height="65">
+      <h1>驗證編號查詢</h1>
+      <p class="lead">證明文件右下角的印章上有一組 6 碼編號。輸入它，就能確認這份文件是否由 QRACON 2026 主辦單位發出。</p>
+    </header>
+
+    <form id="form" novalidate>
+      <label for="code">驗證編號</label>
+      <input id="code" name="code" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
+             maxlength="12" placeholder="例如 E2CDV6" aria-describedby="code-help" required>
+      <p id="code-help" class="help">只會有字母與數字，大小寫皆可。</p>
+
+      <label for="name">文件上的姓名<span class="optional">（選填）</span></label>
+      <input id="name" name="name" autocomplete="off" spellcheck="false" placeholder="例如 李中原" aria-describedby="name-help">
+      <p id="name-help" class="help">填入後，可再確認這個編號是否屬於這個人。暱稱不用填。</p>
+
+      <button type="submit">查詢</button>
+    </form>
+
+    <section id="result" aria-live="polite"></section>
+
+    <footer>
+      <p>編號與姓名只在你的瀏覽器裡比對，不會傳到任何伺服器；本站也沒有保存任何姓名，只保存無法還原的雜湊比對值。</p>
+      <p>查不到或有疑問，請來信 <a href="mailto:sqcs12345@gmail.com">sqcs12345@gmail.com</a>，附上文件上的編號與姓名。</p>
+      <p class="fine">QRACON 2026 第四屆學生量子電腦年會</p>
+    </footer>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
