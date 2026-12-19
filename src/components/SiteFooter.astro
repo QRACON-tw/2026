@@ -41,6 +41,9 @@ const links = nav.filter((item) => item.href !== '/');
           ))
         }
         <li class="footer-nav__archive">
+          <a href="/verify/" aria-label="前往證書查證網站，核對 QRACON 發出的證明文件">證書查證</a>
+        </li>
+        <li class="footer-nav__archive">
           <a href="/2025/" aria-label="前往 QRACON 2025 年度官網">2025 年度</a>
         </li>
       </ul>
@@ -186,7 +189,7 @@ const links = nav.filter((item) => item.href !== '/');
     text-decoration: underline;
   }
 
-  .footer-nav__archive {
+  .footer-nav li:not(.footer-nav__archive) + .footer-nav__archive {
     margin-inline-start: auto;
   }
 
@@ -237,7 +240,7 @@ const links = nav.filter((item) => item.href !== '/');
       order: 3;
     }
 
-    .footer-nav__archive {
+    .footer-nav li:not(.footer-nav__archive) + .footer-nav__archive {
       margin-inline-start: 0;
     }
 
